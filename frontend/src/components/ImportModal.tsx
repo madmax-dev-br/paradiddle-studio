@@ -152,9 +152,20 @@ export const ImportModal: React.FC<ImportModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setTab(initialTab);
-    void refreshLibrary();
+    setJob(null);
+    setBusy(false);
     setError(null);
     setNotice(null);
+    setSelectedFile(null);
+    setTitle('');
+    setArtist('');
+    setMidiTracksPreview([]);
+    setSelectedMidiTrack(undefined);
+    setMidiBackingFile(null);
+    setZipInspection(null);
+    setSelectedZipRlrr('');
+    setRecBackingFile(null);
+    void refreshLibrary();
 
     void Promise.all([detectWebGpuSupport(), isDemucsModelCached()]).then(([gpu, cached]) => {
       setWebgpuInfo({ checked: true, supported: gpu.supported, label: gpu.adapterLabel });
@@ -197,6 +208,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
   const handleAudioFileChange = (file: File | null) => {
     setError(null);
     setNotice(null);
+    setJob(null);
     if (!file) {
       setSelectedFile(null);
       return;
@@ -275,12 +287,20 @@ export const ImportModal: React.FC<ImportModalProps> = ({
     setBusy(true);
     setError(null);
     setNotice(null);
-    setJob(null);
+    setJob({
+      job_id: 'preparing',
+      status: 'running',
+      progress: 2,
+      stage: 'prepare',
+      message: 'Validando áudio e preparando pipeline de IA...',
+      device: webgpuInfo.supported ? 'webgpu' : 'wasm',
+    });
 
     // Client-side max duration guard (12 minutes)
     const durCheck = await readAudioDurationSec(selectedFile);
     if (durCheck > MAX_SONG_DURATION_SEC) {
       setBusy(false);
+      setJob(null);
       setError(
         `A música tem ${(durCheck / 60).toFixed(1)} min — o limite máximo é ${Math.round(MAX_SONG_DURATION_SEC / 60)} minutos.`,
       );
@@ -322,6 +342,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           }
           setDemucsCached(true);
           setBusy(false);
+          setJob(null);
           onProjectLoaded(result.project);
           onClose();
         } else {
@@ -350,11 +371,13 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             songFileName: selectedFile.name,
           };
           setBusy(false);
+          setJob(null);
           onProjectLoaded(project);
           onClose();
         }
       } catch (err) {
         setBusy(false);
+        setJob(null);
         setError(err instanceof Error ? err.message : 'Erro ao processar áudio no navegador.');
       }
       return;
@@ -407,6 +430,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                 };
               }
               setBusy(false);
+              setJob(null);
               onProjectLoaded(project);
               onClose();
             }

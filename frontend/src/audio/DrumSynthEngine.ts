@@ -26,7 +26,10 @@ export class DrumSynthEngine {
   private muted = false;
   private reverbWet = 0.16;
 
-  private openHatVoices: Set<{ gain: GainNode; src?: AudioBufferSourceNode }> = new Set();
+  private openHatVoices: Set<{ startTime: number; gain: GainNode; src?: AudioBufferSourceNode }> =
+    new Set();
+  private scheduledNodes: Set<{ startTime: number; node: AudioScheduledSourceNode; env?: GainNode }> =
+    new Set();
   private sampleBanks: Record<SampleBankName, Partial<Record<CanonicalDrumId, AudioBuffer[]>>> = {
     pearl: {},
     zeppelin: {},
@@ -246,8 +249,64 @@ export class DrumSynthEngine {
     return out;
   }
 
+  private trackScheduledNode(
+    node: AudioScheduledSourceNode,
+    startTime: number,
+    env?: GainNode,
+  ): void {
+    const entry = { startTime, node, env };
+    this.scheduledNodes.add(entry);
+    node.addEventListener(
+      'ended',
+      () => {
+        this.scheduledNodes.delete(entry);
+      },
+      { once: true },
+    );
+  }
+
+  /**
+   * Cancels all future lookahead-scheduled drum/metronome hits (used on pause, stop, seek,
+   * playback rate or difficulty change so extended background lookahead leaves zero ghost hits).
+   */
+  public cancelScheduled(): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const toRemove: Array<{ startTime: number; node: AudioScheduledSourceNode; env?: GainNode }> = [];
+
+    this.scheduledNodes.forEach((entry) => {
+      if (entry.startTime > now + 0.002) {
+        toRemove.push(entry);
+        try {
+          if (entry.env) {
+            entry.env.gain.cancelScheduledValues(now);
+            entry.env.gain.setValueAtTime(0, now);
+          }
+          entry.node.stop();
+          entry.node.disconnect();
+        } catch {
+          // already stopped
+        }
+      }
+    });
+
+    for (const entry of toRemove) {
+      this.scheduledNodes.delete(entry);
+    }
+
+    // Drop any future open hi-hat references that were just cancelled
+    this.openHatVoices.forEach((v) => {
+      if (v.startTime > now + 0.002) {
+        this.openHatVoices.delete(v);
+      }
+    });
+  }
+
   private chokeOpenHiHat(time: number): void {
+    const choked: Array<{ startTime: number; gain: GainNode; src?: AudioBufferSourceNode }> = [];
     this.openHatVoices.forEach((voice) => {
+      if (voice.startTime > time) return;
+      choked.push(voice);
       try {
         voice.gain.gain.cancelScheduledValues(time);
         voice.gain.gain.setTargetAtTime(0.0001, time, 0.009);
@@ -256,7 +315,9 @@ export class DrumSynthEngine {
         // already stopped
       }
     });
-    this.openHatVoices.clear();
+    for (const v of choked) {
+      this.openHatVoices.delete(v);
+    }
   }
 
   public triggerMetronome(accent: boolean, volume = 0.55, when?: number): void {
@@ -272,6 +333,7 @@ export class DrumSynthEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
     osc.connect(gain);
     gain.connect(this.dryBus!);
+    this.trackScheduledNode(osc, t, gain);
     osc.start(t);
     osc.stop(t + 0.05);
   }
@@ -362,11 +424,12 @@ export class DrumSynthEngine {
     env.connect(bus);
 
     if (instrument === 'hihat_open') {
-      const voice = { gain: env, src };
+      const voice = { startTime: t, gain: env, src };
       this.openHatVoices.add(voice);
-      src.onended = () => this.openHatVoices.delete(voice);
+      src.addEventListener('ended', () => this.openHatVoices.delete(voice), { once: true });
     }
 
+    this.trackScheduledNode(src, t, env);
     src.start(t);
   }
 
@@ -392,6 +455,7 @@ export class DrumSynthEngine {
       amp.gain.exponentialRampToValueAtTime(0.0008, t + 0.48);
       osc.connect(amp);
       amp.connect(bus);
+      this.trackScheduledNode(osc, t, amp);
       osc.start(t);
       osc.stop(t + 0.5);
       return;
@@ -407,6 +471,7 @@ export class DrumSynthEngine {
       bg.gain.exponentialRampToValueAtTime(0.0008, t + 0.13);
       body.connect(bg);
       bg.connect(bus);
+      this.trackScheduledNode(body, t, bg);
       body.start(t);
       body.stop(t + 0.15);
 
@@ -421,6 +486,7 @@ export class DrumSynthEngine {
       noise.connect(hp);
       hp.connect(ng);
       ng.connect(bus);
+      this.trackScheduledNode(noise, t, ng);
       noise.start(t, Math.random() * 0.4);
       noise.stop(t + 0.2);
       return;
@@ -438,6 +504,7 @@ export class DrumSynthEngine {
       amp.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
       osc.connect(amp);
       amp.connect(bus);
+      this.trackScheduledNode(osc, t, amp);
       osc.start(t);
       osc.stop(t + 0.36);
       return;
@@ -454,12 +521,6 @@ export class DrumSynthEngine {
     env.gain.exponentialRampToValueAtTime(0.0008, t + decay);
     env.connect(bus);
 
-    if (isOpen) {
-      const voice = { gain: env };
-      this.openHatVoices.add(voice);
-      window.setTimeout(() => this.openHatVoices.delete(voice), (decay + 0.2) * 1000);
-    }
-
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer!;
     const hp = ctx.createBiquadFilter();
@@ -467,6 +528,12 @@ export class DrumSynthEngine {
     hp.frequency.value = isCrash ? 3400 : isRide ? 5200 : 7400;
     noise.connect(hp);
     hp.connect(env);
+    if (isOpen) {
+      const voice = { startTime: t, gain: env, src: noise };
+      this.openHatVoices.add(voice);
+      noise.addEventListener('ended', () => this.openHatVoices.delete(voice), { once: true });
+    }
+    this.trackScheduledNode(noise, t, env);
     noise.start(t, Math.random() * 0.5);
     noise.stop(t + decay + 0.03);
   }

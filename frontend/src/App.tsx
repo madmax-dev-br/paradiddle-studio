@@ -51,6 +51,7 @@ import {
 } from './utils/apiBase';
 import { drumSynth } from './audio/DrumSynthEngine';
 import { stemPlayer } from './audio/StemPlayer';
+import { startBackgroundAudioClock } from './audio/backgroundClock';
 import { auth, onAuthStateChanged, signOut, User } from './firebase/config';
 import {
   CommunitySongMeta,
@@ -218,6 +219,7 @@ export default function App() {
 
   // Resync playback cursors whenever activeEvents changes (switching difficulty live or editing notes)
   useEffect(() => {
+    drumSynth.cancelScheduled();
     const curAudio = audioTimeRef.current;
     const curVisual = visualTimeRef.current;
     let aIdx = -1;
@@ -261,6 +263,7 @@ export default function App() {
       if (parsed.route !== 'studio' && isPlayingRef.current) {
         isPlayingRef.current = false;
         setIsPlaying(false);
+        drumSynth.cancelScheduled();
         stemPlayer.pause();
       }
     };
@@ -272,6 +275,7 @@ export default function App() {
     if (nextRoute !== 'studio' && isPlayingRef.current) {
       isPlayingRef.current = false;
       setIsPlaying(false);
+      drumSynth.cancelScheduled();
       stemPlayer.pause();
     }
     if (nextRoute === 'studio' && songId) {
@@ -342,6 +346,7 @@ export default function App() {
   useEffect(() => {
     void stemPlayer.loadStems(resolveStemUrl(project.stems?.song), resolveStemUrl(project.stems?.drums));
     return () => {
+      drumSynth.cancelScheduled();
       stemPlayer.pause();
     };
   }, [project.project_id, project.stems?.song, project.stems?.drums]);
@@ -358,6 +363,19 @@ export default function App() {
   }, [kitPreset]);
 
   useEffect(() => {
+    if (isPlayingRef.current) {
+      drumSynth.cancelScheduled();
+      const evs = activeEventsRef.current;
+      const curA = audioTimeRef.current;
+      let idx = -1;
+      for (let i = 0; i < evs.length; i++) {
+        if (evs[i].time <= curA + 0.002) idx = i;
+        else break;
+      }
+      lastScheduledAudioIdxRef.current = idx;
+      const beatSec = 60 / Math.max(40, projectRef.current.metadata.bpm || 120);
+      lastBeatNumRef.current = Math.floor(curA / beatSec);
+    }
     stemPlayer.setPlaybackRate(playbackRate);
   }, [playbackRate]);
 
@@ -509,6 +527,7 @@ export default function App() {
 
   const seekTo = useCallback(
     (sec: number) => {
+      drumSynth.cancelScheduled();
       const dur = Math.max(4, projectRef.current.metadata.length || 20);
       const clamped = Math.max(0, Math.min(dur, sec));
       audioTimeRef.current = clamped;
@@ -531,6 +550,7 @@ export default function App() {
     if (isPlayingRef.current) {
       isPlayingRef.current = false;
       setIsPlaying(false);
+      drumSynth.cancelScheduled();
       stemPlayer.pause();
     } else {
       const dur = Math.max(4, projectRef.current.metadata.length || 20);
@@ -615,6 +635,7 @@ export default function App() {
     setIsRecording(false);
     isPlayingRef.current = false;
     setIsPlaying(false);
+    drumSynth.cancelScheduled();
     stemPlayer.pause();
     seekTo(loopRangeRef.current ? loopRangeRef.current[0] : 0);
     if (playModeRef.current) setPlayScore(INITIAL_SCORE);
@@ -656,17 +677,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleUserPadHit, togglePlay, stopRecording]);
 
-  // Sample-accurate unified WebAudio + visual scheduler loop
+  // Sample-accurate unified WebAudio (background-safe Web Worker clock) + visual rAF scheduler
   useEffect(() => {
     let raf = 0;
     let uiClockAcc = 0;
     let lastPerf = performance.now();
 
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - lastPerf) / 1000);
-      lastPerf = now;
-
+    const scheduleAudioTick = () => {
       if (!isPlayingRef.current) return;
 
       const proj = projectRef.current;
@@ -693,6 +710,7 @@ export default function App() {
       if (songVisualTime >= dur) {
         isPlayingRef.current = false;
         setIsPlaying(false);
+        drumSynth.cancelScheduled();
         stemPlayer.pause();
         audioTimeRef.current = dur;
         visualTimeRef.current = dur;
@@ -703,12 +721,17 @@ export default function App() {
       const evs = activeEventsRef.current;
       const muted = mutedLanesRef.current;
 
-      const LOOKAHEAD_SEC = 0.035;
+      // Short lookahead when visible for snappy live edits; extended 1.8s lookahead in background tabs
+      const lookaheadSec = (document.hidden ? 1.8 : 0.08) * rate;
+      const maxScheduleTime = lr ? Math.min(songAudioTime + lookaheadSec, lr[1]) : songAudioTime + lookaheadSec;
+
       if (!playModeRef.current) {
         while (lastScheduledAudioIdxRef.current + 1 < evs.length) {
           const nextEv = evs[lastScheduledAudioIdxRef.current + 1];
-          if (nextEv.time <= songAudioTime + LOOKAHEAD_SEC) {
+          if (nextEv.time <= maxScheduleTime) {
             lastScheduledAudioIdxRef.current++;
+            // Skip stale notes if audio jumped far ahead
+            if (nextEv.time < songAudioTime - 0.08) continue;
             if (!muted.has(nextEv.instrument) && !mixerRef.current.synthMuted) {
               const exactCtxWhen = stemPlayer.songTimeToContextTime(nextEv.time + offsetSec);
               drumSynth.trigger(nextEv.instrument, nextEv.velocity, exactCtxWhen);
@@ -719,11 +742,47 @@ export default function App() {
         }
       }
 
+      if (mixerRef.current.metronomeEnabled) {
+        const beatSec = 60 / Math.max(40, proj.metadata.bpm || 120);
+        const maxBeatIdx = Math.floor(maxScheduleTime / beatSec);
+        while (lastBeatNumRef.current < maxBeatIdx) {
+          const nextBeatIdx = lastBeatNumRef.current + 1;
+          lastBeatNumRef.current = nextBeatIdx;
+          const beatTime = nextBeatIdx * beatSec;
+          if (beatTime < songAudioTime - 0.08) continue;
+          const when = stemPlayer.songTimeToContextTime(beatTime + offsetSec);
+          drumSynth.triggerMetronome(nextBeatIdx % 4 === 0, mixerRef.current.metronomeVolume, when);
+        }
+      }
+    };
+
+    const stopBgClock = startBackgroundAudioClock(scheduleAudioTick, 40);
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastPerf) / 1000);
+      lastPerf = now;
+
+      if (!isPlayingRef.current) return;
+
+      // Keep audio scheduled at full 60/120fps cadence when tab is active
+      scheduleAudioTick();
+      if (!isPlayingRef.current) return;
+
+      const songVisualTime = visualTimeRef.current;
+      const evs = activeEventsRef.current;
+      const muted = mutedLanesRef.current;
+
       while (lastVisualHitIdxRef.current + 1 < evs.length) {
         const nextEv = evs[lastVisualHitIdxRef.current + 1];
         if (nextEv.time <= songVisualTime) {
           lastVisualHitIdxRef.current++;
-          if (!muted.has(nextEv.instrument) && !playModeRef.current) {
+          // Avoid firing a burst of stacked animations when returning from a background tab
+          if (
+            songVisualTime - nextEv.time <= 0.12 &&
+            !muted.has(nextEv.instrument) &&
+            !playModeRef.current
+          ) {
             stageRef.current?.triggerHitVisual(nextEv.instrument, nextEv.velocity, false);
           }
         } else {
@@ -756,17 +815,6 @@ export default function App() {
         }
       }
 
-      if (mixerRef.current.metronomeEnabled) {
-        const beatSec = 60 / Math.max(40, proj.metadata.bpm || 120);
-        const nextBeatIdx = Math.floor((songAudioTime + LOOKAHEAD_SEC) / beatSec);
-        if (nextBeatIdx > lastBeatNumRef.current) {
-          lastBeatNumRef.current = nextBeatIdx;
-          const beatTime = nextBeatIdx * beatSec;
-          const when = stemPlayer.songTimeToContextTime(beatTime + offsetSec);
-          drumSynth.triggerMetronome(nextBeatIdx % 4 === 0, mixerRef.current.metronomeVolume, when);
-        }
-      }
-
       uiClockAcc += dt;
       if (uiClockAcc >= 0.05) {
         uiClockAcc = 0;
@@ -775,7 +823,10 @@ export default function App() {
     };
 
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopBgClock();
+    };
   }, [seekTo]);
 
   const persistProjectIfRemote = useCallback(

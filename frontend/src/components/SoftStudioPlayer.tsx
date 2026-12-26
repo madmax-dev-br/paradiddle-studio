@@ -10,6 +10,7 @@ import { filterDifficultyShared } from '../utils/browserEngine';
 import { resolveStemUrl } from '../utils/apiBase';
 import { drumSynth } from '../audio/DrumSynthEngine';
 import { stemPlayer } from '../audio/StemPlayer';
+import { startBackgroundAudioClock } from '../audio/backgroundClock';
 import { DrumStage3D, DrumStage3DHandle } from './DrumStage3D';
 import { DrumSheetMusic } from './DrumSheetMusic';
 
@@ -99,6 +100,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
     return () => {
       unsub();
       isPlayingRef.current = false;
+      drumSynth.cancelScheduled();
       stemPlayer.pause();
     };
   }, []);
@@ -111,6 +113,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
     setDisplayTime(0);
     lastAudioIdxRef.current = -1;
     lastVisualIdxRef.current = -1;
+    drumSynth.cancelScheduled();
     stemPlayer.pause();
     void stemPlayer.loadStems(
       resolveStemUrl(project.stems?.song),
@@ -118,6 +121,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
     );
     return () => {
       isPlayingRef.current = false;
+      drumSynth.cancelScheduled();
       stemPlayer.pause();
     };
   }, [project.project_id, project.stems?.song, project.stems?.drums]);
@@ -128,11 +132,23 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
   }, [songMuted, synthMuted]);
 
   useEffect(() => {
+    if (isPlayingRef.current) {
+      drumSynth.cancelScheduled();
+      const evs = activeEventsRef.current;
+      const curA = audioTimeRef.current;
+      let idx = -1;
+      for (let i = 0; i < evs.length; i++) {
+        if (evs[i].time <= curA + 0.002) idx = i;
+        else break;
+      }
+      lastAudioIdxRef.current = idx;
+    }
     stemPlayer.setPlaybackRate(playbackRate);
   }, [playbackRate]);
 
   // Resync cursors when difficulty changes live
   useEffect(() => {
+    drumSynth.cancelScheduled();
     const curA = audioTimeRef.current;
     const curV = visualTimeRef.current;
     let aIdx = -1;
@@ -159,6 +175,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
 
   const seekTo = useCallback(
     (sec: number) => {
+      drumSynth.cancelScheduled();
       const dur = Math.max(4, projectRef.current.metadata.length || 20);
       const clamped = Math.max(0, Math.min(dur, sec));
       audioTimeRef.current = clamped;
@@ -181,6 +198,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
     if (isPlayingRef.current) {
       isPlayingRef.current = false;
       setIsPlaying(false);
+      drumSynth.cancelScheduled();
       stemPlayer.pause();
     } else {
       const dur = Math.max(4, projectRef.current.metadata.length || 20);
@@ -200,6 +218,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
   const stopPlayback = useCallback(() => {
     isPlayingRef.current = false;
     setIsPlaying(false);
+    drumSynth.cancelScheduled();
     stemPlayer.pause();
     seekTo(0);
   }, [seekTo]);
@@ -210,16 +229,13 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
     stageRef.current?.triggerHitVisual(instrument, velocity, true);
   }, []);
 
-  // Unified sample-accurate playback & visual loop
+  // Unified sample-accurate playback (background-safe Web Worker clock) + visual rAF loop
   useEffect(() => {
     let raf = 0;
     let uiAcc = 0;
     let lastPerf = performance.now();
 
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - lastPerf) / 1000);
-      lastPerf = now;
+    const scheduleAudioTick = () => {
       if (!isPlayingRef.current) return;
 
       const proj = projectRef.current;
@@ -240,6 +256,7 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
       if (songVisualTime >= dur) {
         isPlayingRef.current = false;
         setIsPlaying(false);
+        drumSynth.cancelScheduled();
         stemPlayer.pause();
         audioTimeRef.current = dur;
         visualTimeRef.current = dur;
@@ -248,12 +265,13 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
       }
 
       const evs = activeEventsRef.current;
-      const LOOKAHEAD_SEC = 0.035;
+      const lookaheadSec = (document.hidden ? 1.8 : 0.08) * rate;
 
       while (lastAudioIdxRef.current + 1 < evs.length) {
         const nextEv = evs[lastAudioIdxRef.current + 1];
-        if (nextEv.time <= songAudioTime + LOOKAHEAD_SEC) {
+        if (nextEv.time <= songAudioTime + lookaheadSec) {
           lastAudioIdxRef.current++;
+          if (nextEv.time < songAudioTime - 0.08) continue;
           if (!synthMutedRef.current) {
             const exactCtxWhen = stemPlayer.songTimeToContextTime(nextEv.time + offsetSec);
             drumSynth.trigger(nextEv.instrument, nextEv.velocity, exactCtxWhen);
@@ -262,12 +280,29 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
           break;
         }
       }
+    };
+
+    const stopBgClock = startBackgroundAudioClock(scheduleAudioTick, 40);
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastPerf) / 1000);
+      lastPerf = now;
+      if (!isPlayingRef.current) return;
+
+      scheduleAudioTick();
+      if (!isPlayingRef.current) return;
+
+      const songVisualTime = visualTimeRef.current;
+      const evs = activeEventsRef.current;
 
       while (lastVisualIdxRef.current + 1 < evs.length) {
         const nextEv = evs[lastVisualIdxRef.current + 1];
         if (nextEv.time <= songVisualTime) {
           lastVisualIdxRef.current++;
-          stageRef.current?.triggerHitVisual(nextEv.instrument, nextEv.velocity, false);
+          if (songVisualTime - nextEv.time <= 0.12) {
+            stageRef.current?.triggerHitVisual(nextEv.instrument, nextEv.velocity, false);
+          }
         } else {
           break;
         }
@@ -281,7 +316,10 @@ export const SoftStudioPlayer: React.FC<SoftStudioPlayerProps> = ({
     };
 
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopBgClock();
+    };
   }, []);
 
   const progressPct = Math.max(0, Math.min(100, (displayTime / duration) * 100));
