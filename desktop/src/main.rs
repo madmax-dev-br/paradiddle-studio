@@ -2,6 +2,7 @@
 
 mod adb;
 mod firestore;
+mod icons;
 mod local_install;
 mod models;
 mod rlrr;
@@ -64,8 +65,8 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Paradiddle Studio — Quest 2 / 3 Sync")
-        .with_inner_size([1120.0, 740.0])
-        .with_min_inner_size([840.0, 560.0])
+        .with_inner_size([1180.0, 760.0])
+        .with_min_inner_size([880.0, 580.0])
         .with_drag_and_drop(true);
 
     if let Some(icon) = load_window_icon() {

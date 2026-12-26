@@ -81,6 +81,7 @@ pub struct CommunitySong {
     pub title: String,
     pub artist: String,
     pub album: String,
+    pub genre: String,
     pub description: String,
     pub author_name: String,
     pub cover_data_url: String,
@@ -93,6 +94,8 @@ pub struct CommunitySong {
     pub downloads: u64,
     pub rating_avg: f64,
     pub rating_count: u64,
+    pub comment_count: u64,
+    pub version: u64,
     pub created_at_ms: i64,
     pub media: SongMedia,
 }

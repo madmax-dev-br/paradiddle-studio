@@ -91,9 +91,10 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: "Paradiddle Studio Quest 2 / 3 Sync — Rust Nativo (${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }})"
           body: |
-            ### Paradiddle Studio Quest Sync — 100% Nativo em Rust (Zero Electron)
+            ### Paradiddle Studio Quest Sync — 100% Nativo em Rust (Layout Idêntico ao Site)
 
-            - **Reescrito do zero em Rust nativo** (`eframe`/`egui` + `rustls` + `zip` + `image`), sem Electron e sem Chromium: binário ultraleve (~5 MB), abertura instantânea e consumo mínimo de RAM.
+            - **Interface redesenhada com o mesmo layout do Paradiddle Studio Web:** barra lateral retrátil com indicador `#ff4d2e`, fontes oficiais embutidas (**Inter** + **JetBrains Mono**), cabeçalho editorial, filtros de gênero, ordenação, ícones vetoriais e cards de música idênticos aos da Comunidade.
+            - **100% Rust nativo** (`eframe`/`egui` + `rustls` + `zip` + `image`), sem Electron e sem Chromium: download ultraleve (~3.3 MB), abertura instantânea e consumo mínimo de RAM.
             - Compatível com **Meta Quest 2, Quest 3, Quest 3S e PCVR** (`Documents/Paradiddle/Songs`).
             - Bundle macOS assinado corretamente (`codesign --force --deep --sign -` validado com `--strict`).
 

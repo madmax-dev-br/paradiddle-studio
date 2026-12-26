@@ -180,6 +180,10 @@ fn parse_song_doc(map: &serde_json::Map<String, Value>) -> CommunitySong {
             if a.is_empty() { "Unknown".to_string() } else { a }
         },
         album: str_field(map, "album"),
+        genre: {
+            let g = str_field(map, "genre");
+            if g.is_empty() { "Rock".to_string() } else { g }
+        },
         description: str_field(map, "description"),
         author_name: {
             let a = str_field(map, "authorName");
@@ -198,6 +202,8 @@ fn parse_song_doc(map: &serde_json::Map<String, Value>) -> CommunitySong {
         downloads: i64_field(map, "downloads", 0).max(0) as u64,
         rating_avg: f64_field(map, "ratingAvg", 0.0),
         rating_count: i64_field(map, "ratingCount", 0).max(0) as u64,
+        comment_count: i64_field(map, "commentCount", 0).max(0) as u64,
+        version: i64_field(map, "version", 1).max(1) as u64,
         created_at_ms,
         media,
     }
