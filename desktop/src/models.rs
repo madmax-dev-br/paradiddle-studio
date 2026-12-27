@@ -58,6 +58,7 @@ pub struct QuestDevice {
 pub struct QuestStatus {
     pub adb_installed: bool,
     pub adb_path: Option<PathBuf>,
+    pub adb_port: u16,
     pub state: UsbState,
     pub active_device: Option<QuestDevice>,
 }
@@ -67,6 +68,7 @@ impl Default for QuestStatus {
         Self {
             adb_installed: false,
             adb_path: None,
+            adb_port: 5037,
             state: UsbState::Checking,
             active_device: None,
         }

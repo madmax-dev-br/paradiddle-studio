@@ -1,6 +1,6 @@
 [package]
 name = "paradiddle-quest-sync"
-version = "2.2.4"
+version = "2.2.5"
 edition = "2021"
 description = "Native Rust desktop app (macOS & Windows) to sync Paradiddle Studio songs, mods, VR course and multiplayer rooms to Meta Quest 2 / 3 / 3S and PCVR."
 

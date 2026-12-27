@@ -1,7 +1,9 @@
 use std::fs;
 use std::io::{self, Cursor};
+use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 
 use directories::{BaseDirs, ProjectDirs, UserDirs};
 
@@ -54,11 +56,23 @@ pub fn find_adb() -> Option<PathBuf> {
             candidates.push(home.join("AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe"));
             candidates.push(PathBuf::from("C:\\Android\\platform-tools\\adb.exe"));
             candidates.push(PathBuf::from("C:\\platform-tools\\adb.exe"));
+            candidates.push(PathBuf::from(
+                "C:\\Program Files\\Meta Quest Developer Hub\\resources\\bin\\adb.exe",
+            ));
+            candidates.push(PathBuf::from(
+                "C:\\Program Files\\Meta VR Developer Hub\\resources\\bin\\adb.exe",
+            ));
         } else {
             candidates.push(home.join("Library/Android/sdk/platform-tools/adb"));
             candidates.push(PathBuf::from("/opt/homebrew/bin/adb"));
             candidates.push(PathBuf::from("/usr/local/bin/adb"));
             candidates.push(home.join("Android/Sdk/platform-tools/adb"));
+            candidates.push(PathBuf::from(
+                "/Applications/Meta VR Developer Hub.app/Contents/Resources/bin/adb",
+            ));
+            candidates.push(PathBuf::from(
+                "/Applications/Meta Quest Developer Hub.app/Contents/Resources/bin/adb",
+            ));
         }
     }
 
@@ -168,9 +182,24 @@ pub fn download_official_adb<F: Fn(&str)>(on_log: F) -> Result<PathBuf, String> 
     Ok(bin)
 }
 
-fn run_adb(adb: &Path, args: &[&str]) -> Result<String, String> {
+const DEFAULT_ADB_PORT: u16 = 5037;
+// Meta VR / Quest Developer Hub runs its own ADB server on port 5038 (exclusively claiming USB on macOS/Windows).
+const SECONDARY_ADB_PORTS: &[u16] = &[5038, 5039, 5040];
+
+fn is_port_listening(port: u16) -> bool {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    TcpStream::connect_timeout(&addr, Duration::from_millis(80)).is_ok()
+}
+
+fn run_adb(adb: &Path, port: u16, args: &[&str]) -> Result<String, String> {
+    let port_str = port.to_string();
+    let mut full_args: Vec<&str> = Vec::with_capacity(args.len() + 2);
+    full_args.push("-P");
+    full_args.push(&port_str);
+    full_args.extend_from_slice(args);
+
     let out = make_cmd(adb)
-        .args(args)
+        .args(&full_args)
         .output()
         .map_err(|e| format!("Falha ao executar ADB: {e}"))?;
     let stdout = String::from_utf8_lossy(&out.stdout).to_string();
@@ -186,36 +215,38 @@ fn run_adb(adb: &Path, args: &[&str]) -> Result<String, String> {
     Ok(stdout)
 }
 
-pub fn detect_quest_status() -> QuestStatus {
-    let Some(adb) = find_adb() else {
-        return QuestStatus {
-            adb_installed: false,
-            adb_path: None,
-            state: UsbState::NoAdb,
-            active_device: None,
-        };
-    };
+fn is_quest_hint(line_lower: &str, model_lower: &str) -> bool {
+    let hay = format!("{line_lower} {model_lower}");
+    hay.contains("quest")
+        || hay.contains("oculus")
+        || hay.contains("meta")
+        || hay.contains("eureka")
+        || hay.contains("panther")
+        || hay.contains("hollywood")
+        || hay.contains("seacliff")
+        || hay.contains("monterey")
+}
 
-    let stdout = match run_adb(&adb, &["devices", "-l"]) {
-        Ok(s) => s,
-        Err(e) => {
-            return QuestStatus {
-                adb_installed: true,
-                adb_path: Some(adb),
-                state: UsbState::Error(e),
-                active_device: None,
-            };
+fn query_devices_on_port(adb: &Path, port: u16) -> Result<Vec<(QuestDevice, bool)>, String> {
+    let stdout = run_adb(adb, port, &["devices", "-l"])?;
+    let mut devices: Vec<(QuestDevice, bool)> = Vec::new();
+
+    for line in stdout.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('*') || line.starts_with("List of devices") {
+            continue;
         }
-    };
-
-    let mut devices: Vec<QuestDevice> = Vec::new();
-    for line in stdout.lines().skip(1).map(str::trim).filter(|l| !l.is_empty()) {
         let parts: Vec<&str> = line.split_whitespace().collect();
         if parts.len() < 2 {
             continue;
         }
         let serial = parts[0].to_string();
         let state = parts[1].to_string();
+        if !matches!(
+            state.as_str(),
+            "device" | "unauthorized" | "offline" | "authorizing"
+        ) {
+            continue;
+        }
         let mut model = parts
             .iter()
             .find_map(|p| p.strip_prefix("model:"))
@@ -223,7 +254,7 @@ pub fn detect_quest_status() -> QuestStatus {
             .unwrap_or_else(|| "Meta Quest".to_string());
 
         if state == "device" {
-            if let Ok(prop) = run_adb(&adb, &["-s", &serial, "shell", "getprop", "ro.product.model"]) {
+            if let Ok(prop) = run_adb(adb, port, &["-s", &serial, "shell", "getprop", "ro.product.model"]) {
                 let clean = prop.trim();
                 if !clean.is_empty() {
                     model = clean.to_string();
@@ -231,29 +262,118 @@ pub fn detect_quest_status() -> QuestStatus {
             }
         }
 
-        devices.push(QuestDevice {
-            serial,
-            state,
-            model,
-        });
+        let quest_match = is_quest_hint(&line.to_lowercase(), &model.to_lowercase());
+        devices.push((
+            QuestDevice {
+                serial,
+                state,
+                model,
+            },
+            quest_match,
+        ));
     }
 
-    let authorized = devices.iter().find(|d| d.state == "device").cloned();
-    let unauthorized = devices.iter().find(|d| d.state == "unauthorized").cloned();
+    Ok(devices)
+}
 
-    let state = if authorized.is_some() {
-        UsbState::Connected
-    } else if unauthorized.is_some() {
-        UsbState::Unauthorized
-    } else {
-        UsbState::Disconnected
+pub fn detect_quest_status() -> QuestStatus {
+    let Some(adb) = find_adb() else {
+        return QuestStatus {
+            adb_installed: false,
+            adb_path: None,
+            adb_port: DEFAULT_ADB_PORT,
+            state: UsbState::NoAdb,
+            active_device: None,
+        };
     };
+
+    // Build candidate ADB server ports:
+    // 1. ANDROID_ADB_SERVER_PORT if explicitly configured in environment
+    // 2. Standard 5037
+    // 3. Any ALREADY-listening secondary port (e.g. 5038 used by Meta VR Developer Hub)
+    let mut ports: Vec<u16> = Vec::new();
+    if let Ok(env_port) = std::env::var("ANDROID_ADB_SERVER_PORT") {
+        if let Ok(p) = env_port.trim().parse::<u16>() {
+            if p > 0 {
+                ports.push(p);
+            }
+        }
+    }
+    if !ports.contains(&DEFAULT_ADB_PORT) {
+        ports.push(DEFAULT_ADB_PORT);
+    }
+    for &p in SECONDARY_ADB_PORTS {
+        if !ports.contains(&p) && is_port_listening(p) {
+            ports.push(p);
+        }
+    }
+
+    let mut fallback_unauthorized: Option<(u16, QuestDevice)> = None;
+    let mut last_error: Option<String> = None;
+
+    for port in ports {
+        match query_devices_on_port(&adb, port) {
+            Ok(devices) => {
+                // Prefer an authorized Quest/Meta device first, otherwise any authorized device
+                let authorized = devices
+                    .iter()
+                    .find(|(d, is_q)| d.state == "device" && *is_q)
+                    .or_else(|| devices.iter().find(|(d, _)| d.state == "device"))
+                    .map(|(d, _)| d.clone());
+
+                if let Some(dev) = authorized {
+                    return QuestStatus {
+                        adb_installed: true,
+                        adb_path: Some(adb),
+                        adb_port: port,
+                        state: UsbState::Connected,
+                        active_device: Some(dev),
+                    };
+                }
+
+                if fallback_unauthorized.is_none() {
+                    if let Some((dev, _)) = devices
+                        .iter()
+                        .find(|(d, _)| d.state == "unauthorized" || d.state == "authorizing")
+                    {
+                        fallback_unauthorized = Some((port, dev.clone()));
+                    }
+                }
+            }
+            Err(e) => {
+                if last_error.is_none() {
+                    last_error = Some(e);
+                }
+            }
+        }
+    }
+
+    if let Some((port, dev)) = fallback_unauthorized {
+        return QuestStatus {
+            adb_installed: true,
+            adb_path: Some(adb),
+            adb_port: port,
+            state: UsbState::Unauthorized,
+            active_device: Some(dev),
+        };
+    }
+
+    if let Some(e) = last_error {
+        return QuestStatus {
+            adb_installed: true,
+            adb_path: Some(adb),
+            adb_port: DEFAULT_ADB_PORT,
+            state: UsbState::Error(e),
+            active_device: None,
+        };
+    }
 
     QuestStatus {
         adb_installed: true,
         adb_path: Some(adb),
-        state,
-        active_device: authorized.or(unauthorized),
+        adb_port: DEFAULT_ADB_PORT,
+        state: UsbState::Disconnected,
+        active_device: None,
     }
 }
 
@@ -269,9 +389,10 @@ pub fn list_quest_songs() -> Result<(bool, Vec<String>), String> {
     if info.state != UsbState::Connected {
         return Ok((false, Vec::new()));
     }
+    let port = info.adb_port;
 
-    let _ = run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", QUEST_REMOTE_SONGS]);
-    let stdout = run_adb(&adb, &["-s", &dev.serial, "shell", "ls", "-1", QUEST_REMOTE_SONGS])?;
+    let _ = run_adb(&adb, port, &["-s", &dev.serial, "shell", "mkdir", "-p", QUEST_REMOTE_SONGS]);
+    let stdout = run_adb(&adb, port, &["-s", &dev.serial, "shell", "ls", "-1", QUEST_REMOTE_SONGS])?;
 
     let mut songs: Vec<String> = stdout
         .lines()
@@ -294,10 +415,11 @@ pub fn delete_quest_song(folder_name: &str) -> Result<(), String> {
     if info.state != UsbState::Connected {
         return Err("Meta Quest 2 / 3 não conectado via USB.".to_string());
     }
+    let port = info.adb_port;
 
     let remote_target = format!("{QUEST_REMOTE_SONGS}/{folder_name}");
     let quoted = shell_quote(&remote_target);
-    run_adb(&adb, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted])?;
     Ok(())
 }
 
@@ -322,16 +444,17 @@ pub fn push_folder_to_quest<F: Fn(&str)>(
     if info.state != UsbState::Connected {
         return Err("Nenhum Meta Quest 2 / 3 autorizado conectado via USB.".to_string());
     }
+    let port = info.adb_port;
 
     let remote_target = format!("{QUEST_REMOTE_SONGS}/{folder_name}");
     on_log(&format!("Preparando {remote_target} no headset..."));
-    run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", QUEST_REMOTE_SONGS])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "shell", "mkdir", "-p", QUEST_REMOTE_SONGS])?;
     let quoted = shell_quote(&remote_target);
-    let _ = run_adb(&adb, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted]);
+    let _ = run_adb(&adb, port, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted]);
 
     on_log("Enviando arquivos via USB para o Meta Quest 2 / 3...");
     let local_str = local_folder.to_string_lossy();
-    run_adb(&adb, &["-s", &dev.serial, "push", &local_str, QUEST_REMOTE_SONGS])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "push", &local_str, QUEST_REMOTE_SONGS])?;
     Ok(remote_target)
 }
 
@@ -412,16 +535,17 @@ pub fn push_folder_to_quest_subdir<F: Fn(&str)>(
     if info.state != UsbState::Connected {
         return Err("Nenhum Meta Quest 2 / 3 autorizado conectado via USB.".to_string());
     }
+    let port = info.adb_port;
 
     let remote_target = format!("{remote_parent}/{folder_name}");
     on_log(&format!("Preparando {remote_target} no headset..."));
-    run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_parent])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_parent])?;
     let quoted = shell_quote(&remote_target);
-    let _ = run_adb(&adb, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted]);
+    let _ = run_adb(&adb, port, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted]);
 
     on_log(&format!("Enviando {folder_name} via USB para o Meta Quest..."));
     let local_str = local_folder.to_string_lossy();
-    run_adb(&adb, &["-s", &dev.serial, "push", &local_str, remote_parent])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "push", &local_str, remote_parent])?;
     Ok(remote_target)
 }
 
@@ -447,12 +571,13 @@ pub fn push_file_to_quest_subdir<F: Fn(&str)>(
     if info.state != UsbState::Connected {
         return Err("Nenhum Meta Quest 2 / 3 autorizado conectado via USB.".to_string());
     }
+    let port = info.adb_port;
 
     let remote_target = format!("{remote_parent}/{remote_file_name}");
     on_log(&format!("Enviando {remote_file_name} para {remote_parent}..."));
-    run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_parent])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_parent])?;
     let local_str = local_file.to_string_lossy();
-    run_adb(&adb, &["-s", &dev.serial, "push", &local_str, &remote_target])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "push", &local_str, &remote_target])?;
     Ok(remote_target)
 }
 
@@ -464,6 +589,7 @@ pub fn list_quest_installed_mods() -> Result<(bool, Vec<InstalledModEntry>), Str
     if info.state != UsbState::Connected {
         return Ok((false, Vec::new()));
     }
+    let port = info.adb_port;
 
     let mut entries: Vec<InstalledModEntry> = Vec::new();
     let roots = [
@@ -473,8 +599,8 @@ pub fn list_quest_installed_mods() -> Result<(bool, Vec<InstalledModEntry>), Str
     ];
 
     for (cat_label, subdir, remote_root) in roots {
-        let _ = run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_root]);
-        if let Ok(stdout) = run_adb(&adb, &["-s", &dev.serial, "shell", "ls", "-1", remote_root]) {
+        let _ = run_adb(&adb, port, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_root]);
+        if let Ok(stdout) = run_adb(&adb, port, &["-s", &dev.serial, "shell", "ls", "-1", remote_root]) {
             let mut names: Vec<String> = stdout
                 .lines()
                 .map(str::trim)
@@ -513,9 +639,10 @@ pub fn delete_quest_mod_entry(remote_subdir: &str, entry_name: &str) -> Result<(
     if info.state != UsbState::Connected {
         return Err("Meta Quest 2 / 3 não conectado via USB.".to_string());
     }
+    let port = info.adb_port;
 
     let remote_target = format!("{remote_root}/{entry_name}");
     let quoted = shell_quote(&remote_target);
-    run_adb(&adb, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted])?;
+    run_adb(&adb, port, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted])?;
     Ok(())
 }
