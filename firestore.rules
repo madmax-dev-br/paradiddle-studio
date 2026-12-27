@@ -8,7 +8,8 @@ rules_version = '2';
 //   ALL Firestore mutations across the entire database — community song catalog
 //   (`publishSong`, `updateSong`, `restoreSongVersion`, `deleteSong`, `recordDownload`,
 //   `rateSong`, `addComment`, `deleteComment`, `reportSong`), community VR mods catalog
-//   (`publishMod`, `finalizeModFile`, `deleteMod`, `recordModDownload`, `rateMod`),
+//   (`publishMod`, `finalizeModFile`, `deleteMod`, `recordModDownload`, `rateMod`,
+//   `addModComment`, `deleteModComment`),
 //   user profiles & gamified course progress (`updateUserProfile`, `saveCourseProgress`),
 //   live multiplayer & Quest sync rooms (`createRoom`, `joinRoom`, `updateRoomState`,
 //   `submitRoomScore`, `leaveRoom`), and MCP API keys (`createApiKey`, `revokeApiKey`,
@@ -89,6 +90,15 @@ rules_version = '2';
 //   Client create/update/delete strictly denied (`if false`) — Admin SDK only (`rateMod`).
 // Fields (written exclusively by Admin SDK):
 //   - uid, rating (int 1..5), updatedAt
+//
+// Subcollection: mods/{modId}/comments
+// Document ID: {commentId} (auto-generated via Cloud Functions Admin SDK)
+// Client Access: Public read (`allow read: if true`) explicitly required so anyone
+//   browsing the mod catalog can read moderated public comments (zero PII).
+//   Client create/update/delete strictly denied (`if false`) — Admin SDK only via
+//   rate-limited & moderated `addModComment` / `deleteModComment`.
+// Fields (written exclusively by Admin SDK):
+//   - authorUid, authorName, authorPhoto, text, createdAt, updatedAt
 //
 // Collection: users
 // Document ID: {userId} (must equal request.auth.uid)
@@ -235,6 +245,15 @@ service cloud.firestore {
         allow read: if isOwner(ratingUid);
 
         // 100% client write lockdown (Admin SDK only via rate-limited rateMod)
+        allow create, update, delete: if false;
+      }
+
+      // Moderated public comments (server-managed writes only)
+      match /comments/{commentId} {
+        // Public read explicitly required so catalog visitors can read mod comments (zero PII)
+        allow read: if true;
+
+        // 100% client write lockdown (Admin SDK only via rate-limited addModComment/deleteModComment)
         allow create, update, delete: if false;
       }
     }

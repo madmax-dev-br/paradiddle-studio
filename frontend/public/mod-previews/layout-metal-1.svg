@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff4d2e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="#09090b"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  
+    <rect x="70" y="58" width="1140" height="604" rx="22" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="110" y="112" fill="#f97316" font-family="ui-monospace,monospace" font-size="15" font-weight="700">DRUMLAYOUTS/ · ALTA VELOCIDADE ROCK &amp; METAL</text>
+    <text x="110" y="156" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="36" font-weight="800">Layout Metal Pro (Compacto &amp; Veloz)</text>
+    <text x="110" y="190" fill="#a1a1aa" font-family="system-ui,sans-serif" font-size="18">Tons ultra-próximos para viradas de semicolcheia + 2 Crashes simétricos e Ride elevado</text>
+    <path d="M 360 595 A 290 290 0 0 1 920 595" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-dasharray="8 8" stroke-width="2"/>
+    <circle cx="640" cy="600" r="34" fill="#18181c" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+    <text x="640" y="605" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="12">DRUMMER</text>
+    
+    <circle cx="640" cy="315" r="62" fill="#f97316" fill-opacity="0.16" stroke="#f97316" stroke-width="4"/>
+    <circle cx="640" cy="315" r="13.64" fill="#f97316" fill-opacity="0.45"/>
+    <text x="640" y="401" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">DOUBLE KICK</text>
+  
+    <circle cx="565" cy="465" r="48" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" stroke-width="4"/>
+    <circle cx="565" cy="465" r="10.56" fill="#ef4444" fill-opacity="0.45"/>
+    <text x="565" y="537" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">SNARE</text>
+  
+    <circle cx="410" cy="420" r="42" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-width="4"/>
+    <circle cx="410" cy="420" r="9.24" fill="#38bdf8" fill-opacity="0.45"/>
+    <text x="410" y="486" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">HI-HAT</text>
+  
+    <circle cx="545" cy="365" r="38" fill="#a855f7" fill-opacity="0.16" stroke="#a855f7" stroke-width="4"/>
+    <circle cx="545" cy="365" r="8.36" fill="#a855f7" fill-opacity="0.45"/>
+    <text x="545" y="427" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">TOM 1</text>
+  
+    <circle cx="640" cy="355" r="40" fill="#3b82f6" fill-opacity="0.16" stroke="#3b82f6" stroke-width="4"/>
+    <circle cx="640" cy="355" r="8.8" fill="#3b82f6" fill-opacity="0.45"/>
+    <text x="640" y="419" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">TOM 2</text>
+  
+    <circle cx="740" cy="365" r="42" fill="#6366f1" fill-opacity="0.16" stroke="#6366f1" stroke-width="4"/>
+    <circle cx="740" cy="365" r="9.24" fill="#6366f1" fill-opacity="0.45"/>
+    <text x="740" y="431" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">TOM 3</text>
+  
+    <circle cx="830" cy="470" r="54" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="4"/>
+    <circle cx="830" cy="470" r="11.88" fill="#10b981" fill-opacity="0.45"/>
+    <text x="830" y="548" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">FLOOR</text>
+  
+    <circle cx="415" cy="290" r="54" fill="#eab308" fill-opacity="0.16" stroke="#eab308" stroke-width="4"/>
+    <circle cx="415" cy="290" r="11.88" fill="#eab308" fill-opacity="0.45"/>
+    <text x="415" y="368" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">CRASH L</text>
+  
+    <circle cx="865" cy="290" r="56" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="4"/>
+    <circle cx="865" cy="290" r="12.32" fill="#f59e0b" fill-opacity="0.45"/>
+    <text x="865" y="370" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">CRASH R</text>
+  
+    <circle cx="915" cy="390" r="52" fill="#ec4899" fill-opacity="0.16" stroke="#ec4899" stroke-width="4"/>
+    <circle cx="915" cy="390" r="11.44" fill="#ec4899" fill-opacity="0.45"/>
+    <text x="915" y="466" text-anchor="middle" fill="#e4e4e7" font-family="ui-monospace,monospace" font-size="14" font-weight="600">RIDE BELL</text>
+  
+  
+</svg>

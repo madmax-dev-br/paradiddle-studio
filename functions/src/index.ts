@@ -11,7 +11,9 @@ import {
 } from './apiKeys';
 import { handleMcpHttpRequest } from './mcpServer';
 import {
+  handleAddModComment,
   handleDeleteMod,
+  handleDeleteModComment,
   handleFinalizeModFile,
   handlePublishMod,
   handleRateMod,
@@ -1459,6 +1461,32 @@ export const recordModDownload = onCall(CALLABLE_OPTS, async (request) => {
 export const rateMod = onCall(CALLABLE_OPTS, async (request) => {
   const uid = requireAuth(request);
   return handleRateMod({
+    db,
+    uid,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const addModComment = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  const ipHash = getHashedClientIp(request.rawRequest);
+  const { authorName, authorPhoto } = await resolveAuthorProfile(
+    uid,
+    request.auth?.token as Record<string, unknown> | undefined,
+  );
+  return handleAddModComment({
+    db,
+    uid,
+    ipHash,
+    authorName,
+    authorPhoto,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const deleteModComment = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  return handleDeleteModComment({
     db,
     uid,
     payload: (request.data ?? {}) as Record<string, unknown>,

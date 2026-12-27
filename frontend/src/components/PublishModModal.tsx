@@ -12,6 +12,8 @@ import { User } from '../firebase/config';
 import { extractFunctionError } from '../firebase/communityService';
 import {
   ALL_MOD_CATEGORIES,
+  compressModScreenshotToWebp,
+  MAX_MOD_SCREENSHOTS,
   MAX_MOD_UPLOAD_BYTES,
   MOD_CATEGORY_META,
   ModCategory,
@@ -46,6 +48,8 @@ export const PublishModModal: React.FC<PublishModModalProps> = ({
   const [file, setFile] = useState<File | null>(null);
   const [coverDataUrl, setCoverDataUrl] = useState('');
   const [coverCropFile, setCoverCropFile] = useState<File | null>(null);
+  const [screenshots, setScreenshots] = useState<string[]>([]);
+  const [compressingShots, setCompressingShots] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ pct: number; label: string } | null>(null);
@@ -99,9 +103,35 @@ export const PublishModModal: React.FC<PublishModModalProps> = ({
     setFile(null);
     setCoverDataUrl('');
     setCoverCropFile(null);
+    setScreenshots([]);
     setProgress(null);
     setError(null);
     setDoneId(null);
+  };
+
+  const handleAddScreenshots = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setError(null);
+    const remaining = MAX_MOD_SCREENSHOTS - screenshots.length;
+    if (remaining <= 0) {
+      setError(`Limite máximo de ${MAX_MOD_SCREENSHOTS} prints atingido.`);
+      return;
+    }
+    const picked = Array.from(files).slice(0, remaining);
+    setCompressingShots(true);
+    try {
+      const compressed: string[] = [];
+      for (const f of picked) {
+        if (!f.type.startsWith('image/')) continue;
+        const webp = await compressModScreenshotToWebp(f);
+        compressed.push(webp);
+      }
+      setScreenshots((prev) => [...prev, ...compressed].slice(0, MAX_MOD_SCREENSHOTS));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao processar print do mod.');
+    } finally {
+      setCompressingShots(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -124,20 +154,19 @@ export const PublishModModal: React.FC<PublishModModalProps> = ({
     setProgress({ pct: 5, label: 'Iniciando publicação...' });
 
     try {
-      const modId = await publishCommunityMod(
-        {
-          title: title.trim(),
-          summary: summary.trim(),
-          description: description.trim(),
-          category,
-          platforms,
-          modVersion: modVersion.trim() || '1.0.0',
-          installSubfolder: installSubfolder.trim() || title.trim(),
-          coverDataUrl,
-          file,
-        },
-        (pct, label) => setProgress({ pct, label }),
-      );
+      const { modId } = await publishCommunityMod({
+        title: title.trim(),
+        summary: summary.trim(),
+        description: description.trim(),
+        category,
+        platforms,
+        modVersion: modVersion.trim() || '1.0.0',
+        installSubfolder: installSubfolder.trim() || title.trim(),
+        coverDataUrl,
+        screenshots,
+        file,
+        onProgress: (pct, label) => setProgress({ pct, label }),
+      });
       setDoneId(modId);
       onPublished(modId);
     } catch (err) {
@@ -352,6 +381,59 @@ export const PublishModModal: React.FC<PublishModModalProps> = ({
                 />
                 {file ? 'Trocar arquivo' : 'Escolher arquivo'}
               </label>
+            </div>
+
+            {/* Up to 5 Compressed Preview Screenshots */}
+            <div className="rounded-lg bg-[#09090b] border border-white/[0.09] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-medium text-zinc-200">
+                    Prints / Fotos do Mod ({screenshots.length}/{MAX_MOD_SCREENSHOTS})
+                  </div>
+                  <div className="text-[10px] text-zinc-500">
+                    Opcional — até 5 imagens comprimidas automaticamente em WebP para exibir na página de detalhes.
+                  </div>
+                </div>
+                {screenshots.length < MAX_MOD_SCREENSHOTS && (
+                  <label className="px-2.5 py-1.5 rounded-md bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-zinc-200 text-[11px] font-medium cursor-pointer shrink-0 transition">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      disabled={compressingShots || busy}
+                      className="hidden"
+                      onChange={(e) => {
+                        void handleAddScreenshots(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                    {compressingShots ? 'Comprimindo...' : '+ Adicionar prints'}
+                  </label>
+                )}
+              </div>
+
+              {screenshots.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {screenshots.map((src, idx) => (
+                    <div
+                      key={idx}
+                      className="relative aspect-video rounded-md overflow-hidden border border-white/15 bg-black group"
+                    >
+                      <img src={src} alt={`Print ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setScreenshots((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="absolute top-1 right-1 p-0.5 rounded bg-black/80 text-zinc-200 hover:text-rose-400"
+                        title="Remover print"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>

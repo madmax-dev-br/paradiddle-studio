@@ -6,7 +6,6 @@ import {
   Drum,
   FileMusic,
   Globe,
-  GraduationCap,
   HardDriveDownload,
   History,
   Loader2,
@@ -23,7 +22,6 @@ import {
   Square,
   Swords,
   Upload,
-  UserCircle2,
   X,
   Youtube,
 } from 'lucide-react';
@@ -61,7 +59,7 @@ import {
   downloadCommunitySongZip,
   loadCommunitySongFull,
 } from './firebase/communityService';
-import { CommunityModMeta, OFFICIAL_STUDIO_MODS, triggerModBrowserDownload } from './firebase/modsService';
+import { CommunityModMeta, triggerModBrowserDownload } from './firebase/modsService';
 import { DrumStage3D, DrumStage3DHandle } from './components/DrumStage3D';
 import { TimelineEditor } from './components/TimelineEditor';
 import { DrumSheetMusic } from './components/DrumSheetMusic';
@@ -78,58 +76,64 @@ import { QuestAppLaunchModal, QuestLaunchTarget } from './components/QuestAppLau
 import { DesktopAppView } from './components/DesktopAppView';
 import { McpView } from './components/McpView';
 import { ModsView } from './components/ModsView';
-import { AcademyView } from './components/AcademyView';
+import { ModPageView } from './components/ModPageView';
 import { MultiplayerView } from './components/MultiplayerView';
 
-type AppRoute = 'community' | 'profile' | 'studio' | 'academy' | 'mods' | 'multiplayer' | 'desktop' | 'mcp';
+type AppRoute = 'community' | 'profile' | 'studio' | 'mods' | 'multiplayer' | 'desktop' | 'mcp';
 
 function parseHashRoute(): {
   route: AppRoute;
   songId: string | null;
   communitySongId: string | null;
+  modId: string | null;
+  openCourseDirectly: boolean;
   roomCode: string | null;
 } {
   const raw = window.location.hash.replace(/^#\/?/, '').trim();
   if (!raw || raw === 'community' || raw === 'comunidade') {
-    return { route: 'community', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'community', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw.startsWith('song/') || raw.startsWith('community/')) {
     const id = decodeURIComponent(raw.slice(raw.indexOf('/') + 1).split('?')[0]);
-    return { route: 'community', songId: null, communitySongId: id || null, roomCode: null };
+    return { route: 'community', songId: null, communitySongId: id || null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw === 'academy' || raw === 'academia' || raw === 'curso' || raw === 'course') {
-    return { route: 'academy', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'mods', songId: null, communitySongId: null, modId: 'official_course_vr_bundle', openCourseDirectly: true, roomCode: null };
   }
   if (raw === 'mods' || raw === 'mod') {
-    return { route: 'mods', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'mods', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
+  }
+  if (raw.startsWith('mods/') || raw.startsWith('mod/')) {
+    const id = decodeURIComponent(raw.slice(raw.indexOf('/') + 1).split('?')[0]);
+    return { route: 'mods', songId: null, communitySongId: null, modId: id || null, openCourseDirectly: false, roomCode: null };
   }
   if (raw === 'multiplayer' || raw === 'salas' || raw === 'mp') {
-    return { route: 'multiplayer', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'multiplayer', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw.startsWith('multiplayer/') || raw.startsWith('salas/')) {
     const code = decodeURIComponent(raw.slice(raw.indexOf('/') + 1).split('?')[0])
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, '')
       .slice(0, 6);
-    return { route: 'multiplayer', songId: null, communitySongId: null, roomCode: code || null };
+    return { route: 'multiplayer', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: code || null };
   }
   if (raw === 'profile' || raw === 'perfil' || raw === 'my-songs' || raw === 'minhas-musicas') {
-    return { route: 'profile', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'profile', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw === 'desktop' || raw === 'quest' || raw === 'app' || raw === 'install' || raw === 'instalar') {
-    return { route: 'desktop', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'desktop', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw === 'mcp' || raw === 'api' || raw === 'api-keys') {
-    return { route: 'mcp', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'mcp', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw.startsWith('studio/')) {
     const id = decodeURIComponent(raw.slice('studio/'.length).split('?')[0]);
-    return { route: 'studio', songId: id || null, communitySongId: null, roomCode: null };
+    return { route: 'studio', songId: id || null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
   if (raw === 'studio') {
-    return { route: 'studio', songId: null, communitySongId: null, roomCode: null };
+    return { route: 'studio', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
   }
-  return { route: 'community', songId: null, communitySongId: null, roomCode: null };
+  return { route: 'community', songId: null, communitySongId: null, modId: null, openCourseDirectly: false, roomCode: null };
 }
 
 const INITIAL_SCORE: PlayScoreState = {
@@ -149,6 +153,10 @@ export default function App() {
   const [selectedSongPageId, setSelectedSongPageId] = useState<string | null>(initialParsed.communitySongId);
   const [selectedSongPageMeta, setSelectedSongPageMeta] = useState<CommunitySongMeta | null>(null);
   const [selectedSongPageTab, setSelectedSongPageTab] = useState<'comments' | 'versions'>('comments');
+  const [selectedModPageId, setSelectedModPageId] = useState<string | null>(initialParsed.modId);
+  const [selectedModPageMeta, setSelectedModPageMeta] = useState<CommunityModMeta | null>(null);
+  const [openCourseDirectly, setOpenCourseDirectly] = useState<boolean>(initialParsed.openCourseDirectly);
+  const [modsRefreshToken, setModsRefreshToken] = useState(0);
   const [initialRoomCode, setInitialRoomCode] = useState<string | null>(initialParsed.roomCode);
   const [loadingRemoteSong, setLoadingRemoteSong] = useState(false);
 
@@ -283,6 +291,9 @@ export default function App() {
       const parsed = parseHashRoute();
       setRoute(parsed.route);
       setSelectedSongPageId(parsed.communitySongId);
+      setSelectedModPageId(parsed.modId);
+      setOpenCourseDirectly(parsed.openCourseDirectly);
+      if (!parsed.modId) setSelectedModPageMeta(null);
       setInitialRoomCode(parsed.roomCode);
       if (!parsed.communitySongId) {
         setSelectedSongPageMeta(null);
@@ -315,11 +326,19 @@ export default function App() {
     } else if (nextRoute === 'community' && songId) {
       window.location.hash = `#/song/${encodeURIComponent(songId)}`;
       setSelectedSongPageId(songId);
+    } else if (nextRoute === 'mods' && songId) {
+      window.location.hash = `#/mods/${encodeURIComponent(songId)}`;
+      setSelectedModPageId(songId);
     } else {
       window.location.hash = `#/${nextRoute}`;
       if (nextRoute === 'community') {
         setSelectedSongPageId(null);
         setSelectedSongPageMeta(null);
+      }
+      if (nextRoute === 'mods') {
+        setSelectedModPageId(null);
+        setSelectedModPageMeta(null);
+        setOpenCourseDirectly(false);
       }
     }
     if (nextRoute === 'studio') {
@@ -1290,12 +1309,10 @@ export default function App() {
               [
                 ['community', 'Comunidade', Compass],
                 ['studio', 'Studio 3D', Drum],
-                ['academy', 'Academia', GraduationCap],
                 ['mods', 'Mods', Package],
                 ['multiplayer', 'Multiplayer', Swords],
                 ['desktop', 'Instalar no Quest', HardDriveDownload],
                 ['mcp', 'MCP / API', Cpu],
-                ['profile', 'Meu Perfil', UserCircle2],
               ] as const
             ).map(([id, label, Icon]) => {
               const active = route === id;
@@ -1460,27 +1477,40 @@ export default function App() {
         />
       )}
 
-      {/* ROUTE 1C: ACADEMY / 8-WEEK DRUM & SHEET MUSIC COURSE */}
-      {route === 'academy' && (
-        <AcademyView
-          user={user}
-          onRequireAuth={handleOpenAuthPrompt}
-          onInstallCourseVrMod={() => {
-            const bundle = OFFICIAL_STUDIO_MODS.find((m) => m.id === 'official_course_vr_bundle');
-            if (bundle) handleInstallModInQuestApp(bundle);
-          }}
-          onOpenLessonInStudio={(proj) => handleProjectLoaded(proj, undefined, undefined, null)}
-        />
-      )}
-
-      {/* ROUTE 2: MODS CATALOG & INSTALLER */}
+      {/* ROUTE 2: MODS CATALOG & MOD DETAIL PAGE (INCLUDING PT-BR / EN COURSE MODS) */}
       {route === 'mods' && (
-        <ModsView
-          user={user}
-          onRequireAuth={handleOpenAuthPrompt}
-          onInstallModInQuestApp={handleInstallModInQuestApp}
-          onOpenAcademy={() => navigate('academy')}
-        />
+        selectedModPageId ? (
+          <ModPageView
+            modId={selectedModPageId}
+            initialMeta={selectedModPageMeta}
+            initialOpenCourse={openCourseDirectly}
+            user={user}
+            onBack={() => navigate('mods')}
+            onRequireAuth={handleOpenAuthPrompt}
+            onInstallModInQuestApp={handleInstallModInQuestApp}
+            onOpenLessonInStudio={(proj) => handleProjectLoaded(proj, undefined, undefined, null)}
+            onModMutated={(patch) => {
+              setSelectedModPageMeta((prev) => (prev && prev.id === patch.id ? { ...prev, ...patch } : prev));
+              setModsRefreshToken((n) => n + 1);
+            }}
+            onModDeleted={() => {
+              setSelectedModPageId(null);
+              setSelectedModPageMeta(null);
+              setModsRefreshToken((n) => n + 1);
+            }}
+          />
+        ) : (
+          <ModsView
+            user={user}
+            refreshToken={modsRefreshToken}
+            onRequireAuth={handleOpenAuthPrompt}
+            onOpenModPage={(mod, openCourse) => {
+              setSelectedModPageMeta(mod);
+              setOpenCourseDirectly(Boolean(openCourse));
+              navigate('mods', mod.id);
+            }}
+          />
+        )
       )}
 
       {/* ROUTE 2A: MULTIPLAYER LIVE ROOMS + QUEST ROOM SYNC */}

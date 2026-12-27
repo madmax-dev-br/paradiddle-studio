@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff4d2e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="#09090b"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  
+    <rect x="80" y="68" width="140" height="30" rx="15" fill="#ff4d2e" fill-opacity="0.2" stroke="#ff4d2e" stroke-opacity="0.6"/>
+    <text x="150" y="88" text-anchor="middle" fill="#ff7860" font-family="ui-monospace,monospace" font-size="13" font-weight="700">OFICIAL · PT-BR</text>
+    <text x="80" y="162" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="50" font-weight="800">Curso Completo de Bateria VR</text>
+    <text x="80" y="210" fill="#a1a1aa" font-family="system-ui,sans-serif" font-size="22">Do 0 ao Expert em 8 Semanas · 24 Aulas com Narração ElevenLabs + Partitura PAS</text>
+    <g transform="translate(80, 290)">
+    <rect width="200" height="38" rx="19" fill="#18181c" stroke="#ff4d2e" stroke-opacity="0.4"/>
+    <text x="100" y="24" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="13" font-weight="600">24 Aulas PT-BR</text>
+  </g><g transform="translate(295, 290)">
+    <rect width="200" height="38" rx="19" fill="#18181c" stroke="#ff4d2e" stroke-opacity="0.4"/>
+    <text x="100" y="24" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="13" font-weight="600">Voz ElevenLabs</text>
+  </g><g transform="translate(510, 290)">
+    <rect width="200" height="38" rx="19" fill="#18181c" stroke="#ff4d2e" stroke-opacity="0.4"/>
+    <text x="100" y="24" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="13" font-weight="600">Guia PDF 3D VR</text>
+  </g><g transform="translate(725, 290)">
+    <rect width="200" height="38" rx="19" fill="#18181c" stroke="#ff4d2e" stroke-opacity="0.4"/>
+    <text x="100" y="24" text-anchor="middle" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="13" font-weight="600">72 Estrelas &amp; XP</text>
+  </g>
+    <g transform="translate(80,375)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#10b981"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 1</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Kit &amp; Pulso 4/4</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Postura, bumbo e caixa</text>
+    </g><g transform="translate(365,375)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#10b981"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 2</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Partitura PAS</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Colcheias &amp; mapa dos tons</text>
+    </g><g transform="translate(650,375)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#f59e0b"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 3</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Grooves &amp; Ride</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Chimbal aberto &amp; refrão</text>
+    </g><g transform="translate(935,375)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#f59e0b"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 4</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Rudimentos</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Single, Double &amp; Paradiddle</text>
+    </g><g transform="translate(80,510)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#f59e0b"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 5</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Semicolcheias</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Viradas &amp; Fill Linear</text>
+    </g><g transform="translate(365,510)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#ff4d2e"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 6</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Estilos Reais</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Funk, Shuffle &amp; Bossa Nova</text>
+    </g><g transform="translate(650,510)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#ff4d2e"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 7</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Rock &amp; Metal</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Ride Bell, Galope &amp; Half-Time</text>
+    </g><g transform="translate(935,510)">
+      <rect width="265" height="115" rx="14" fill="#111114" stroke="#ffffff" stroke-opacity="0.1"/>
+      <rect width="4" height="115" rx="2" fill="#ff4d2e"/>
+      <text x="20" y="34" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="13" font-weight="600">SEMANA 8</text>
+      <text x="20" y="64" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">Exame Expert</text>
+      <text x="20" y="92" fill="#71717a" font-family="system-ui,sans-serif" font-size="14">Sight-reading &amp; Solo Final</text>
+    </g>
+  
+</svg>

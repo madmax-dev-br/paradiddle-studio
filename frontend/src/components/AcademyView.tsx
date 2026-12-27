@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   BookOpen,
   CheckCircle2,
@@ -37,6 +38,7 @@ import {
   TOTAL_COURSE_LESSONS,
   TOTAL_COURSE_STARS,
 } from '../data/drumCourse';
+import { CourseLang, getLocalizedLesson } from '../data/drumCourseEn';
 import {
   computeCourseAchievements,
   CourseProgressState,
@@ -54,8 +56,11 @@ import { DrumSheetMusic } from './DrumSheetMusic';
 
 interface AcademyViewProps {
   user: User | null;
+  initialLang?: CourseLang;
+  embeddedInMod?: boolean;
+  onBackToMod?: () => void;
   onRequireAuth: (reason?: string) => void;
-  onInstallCourseVrMod: () => void;
+  onInstallCourseVrMod: (lang: CourseLang) => void;
   onOpenLessonInStudio?: (project: ProjectData) => void;
 }
 
@@ -93,10 +98,14 @@ function levelBadgeStyle(level: CourseLesson['level']): string {
 
 export const AcademyView: React.FC<AcademyViewProps> = ({
   user,
+  initialLang = 'pt',
+  embeddedInMod = false,
+  onBackToMod,
   onRequireAuth,
   onInstallCourseVrMod,
   onOpenLessonInStudio,
 }) => {
+  const [lang, setLang] = useState<CourseLang>(initialLang);
   const [progress, setProgress] = useState<CourseProgressState>(EMPTY_COURSE_PROGRESS);
   const [selectedLessonId, setSelectedLessonId] = useState<string>(COURSE_LESSONS[0].id);
   const [expandedWeek, setExpandedWeek] = useState<number>(1);
@@ -139,13 +148,32 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
   const missedNoteIdsRef = useRef<Set<string>>(new Set());
   const mutedLanesRef = useRef<Set<CanonicalDrumId>>(new Set());
 
+  const localizedLessons = useMemo(
+    () => COURSE_LESSONS.map((l) => getLocalizedLesson(l, lang)),
+    [lang],
+  );
+  const localizedWeeks = useMemo(
+    () =>
+      COURSE_WEEKS.map((wk) => {
+        const items = localizedLessons.filter((l) => l.week === wk.week);
+        return {
+          ...wk,
+          title: items[0]?.weekTitle ?? wk.title,
+          goal: items[0]?.weekGoal ?? wk.goal,
+          levelLabel: items[0]?.levelLabel ?? wk.level,
+          lessons: items,
+        };
+      }),
+    [localizedLessons],
+  );
+
   const activeLesson = useMemo(
-    () => COURSE_LESSONS.find((l) => l.id === selectedLessonId) || COURSE_LESSONS[0],
-    [selectedLessonId],
+    () => localizedLessons.find((l) => l.id === selectedLessonId) || localizedLessons[0],
+    [localizedLessons, selectedLessonId],
   );
   const activeLessonIndex = useMemo(
-    () => COURSE_LESSONS.findIndex((l) => l.id === activeLesson.id),
-    [activeLesson.id],
+    () => localizedLessons.findIndex((l) => l.id === activeLesson.id),
+    [localizedLessons, activeLesson.id],
   );
   const lessonRef = useRef(activeLesson);
   lessonRef.current = activeLesson;
@@ -192,7 +220,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
     setQuizSubmitted(false);
     setExpandedWeek(activeLesson.week);
 
-    // Stop instructor voice on lesson change
+    // Stop instructor voice on lesson OR language change
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -201,7 +229,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
     setVoiceCurrent(0);
     setVoiceDuration(0);
     setVoiceError(false);
-  }, [activeLesson.id, activeLesson.week]);
+  }, [activeLesson.id, activeLesson.week, lang]);
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -644,42 +672,92 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
     <div className="flex-1 overflow-y-auto bg-[#09090b]">
       <div className="max-w-[1380px] mx-auto px-5 py-6 space-y-6">
         {/* Top Gamified Academy Header */}
+        {embeddedInMod && onBackToMod && (
+          <button
+            type="button"
+            onClick={onBackToMod}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{lang === 'en' ? 'Back to Mod Details' : 'Voltar aos detalhes do Mod'}</span>
+          </button>
+        )}
+
         <div className="rounded-xl bg-[#111114] border border-white/[0.08] p-5 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d2e]" />
-                <span>Academia Paradiddle Studio · Do Zero ao Expert em 8 Semanas</span>
+                <span>
+                  {lang === 'en'
+                    ? 'Official Course Mod · Zero to Expert in 8 Weeks'
+                    : 'Mod Oficial do Curso · Do Zero ao Expert em 8 Semanas'}
+                </span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-zinc-100 flex items-center gap-2.5">
                 <GraduationCap className="w-6 h-6 text-[#ff6448]" />
-                <span>Curso Completo de Bateria &amp; Partitura</span>
+                <span>
+                  {lang === 'en'
+                    ? 'Complete VR Drum & Sheet Music Course'
+                    : 'Curso Completo de Bateria & Partitura'}
+                </span>
               </h1>
               <p className="text-xs text-zinc-400 max-w-2xl">
-                24 aulas progressivas com narração em português (ElevenLabs), leitura de partitura PAS em 5 linhas,
-                prática interativa 3D valendo estrelas e pacote oficial jogável no Meta Quest 2 / 3 / 3S.
+                {lang === 'en'
+                  ? '24 progressive lessons with native English ElevenLabs audio coaching, 5-line PAS sheet music reading, interactive 3D practice for stars, and 1-click Meta Quest 2/3/3S VR Mod installation.'
+                  : '24 aulas progressivas com narração em português (ElevenLabs), leitura de partitura PAS em 5 linhas, prática interativa 3D valendo estrelas e pacote Mod oficial jogável no Meta Quest 2 / 3 / 3S.'}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {/* Language Switcher: PT-BR | English */}
+              <div className="inline-flex bg-[#09090b] border border-white/[0.1] rounded-lg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setLang('pt')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+                    lang === 'pt' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  🇧🇷 PT-BR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+                    lang === 'en' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  🇺🇸 English
+                </button>
+              </div>
+
               {!user && (
                 <button
                   type="button"
                   onClick={() =>
-                    onRequireAuth('Entre na sua conta para sincronizar seu XP, estrelas e ofensiva na nuvem.')
+                    onRequireAuth(
+                      lang === 'en'
+                        ? 'Sign in to sync your XP, stars, and streak to the cloud.'
+                        : 'Entre na sua conta para sincronizar seu XP, estrelas e ofensiva na nuvem.',
+                    )
                   }
                   className="px-3.5 py-2 rounded-lg bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-xs font-medium text-zinc-200 transition"
                 >
-                  Salvar progresso na nuvem
+                  {lang === 'en' ? 'Sync progress' : 'Salvar progresso'}
                 </button>
               )}
               <button
                 type="button"
-                onClick={onInstallCourseVrMod}
+                onClick={() => onInstallCourseVrMod(lang)}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
               >
                 <Usb className="w-4 h-4" />
-                <span>Instalar Curso no Quest VR (1 clique)</span>
+                <span>
+                  {lang === 'en'
+                    ? 'Install EN Course Mod on Quest'
+                    : 'Instalar Mod PT-BR no Quest'}
+                </span>
               </button>
             </div>
           </div>
@@ -691,7 +769,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-zinc-100 flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5 text-[#ff6448]" />
-                  Nível {progress.level} · {progress.rank}
+                  {lang === 'en' ? `Level ${progress.level}` : `Nível ${progress.level}`} · {progress.rank}
                 </span>
                 <span className="text-[10px] font-mono text-zinc-400">{progress.xp} XP</span>
               </div>
@@ -702,14 +780,17 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                 />
               </div>
               <div className="text-[10px] font-mono text-zinc-500">
-                {levelBounds.inLevelXp} / {levelBounds.neededXp} XP para o Nível {progress.level + 1}
+                {levelBounds.inLevelXp} / {levelBounds.neededXp} XP{' '}
+                {lang === 'en' ? `to Level ${progress.level + 1}` : `para o Nível ${progress.level + 1}`}
               </div>
             </div>
 
             {/* Stars */}
             <div className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-mono uppercase text-zinc-500">Estrelas</div>
+                <div className="text-[10px] font-mono uppercase text-zinc-500">
+                  {lang === 'en' ? 'Stars' : 'Estrelas'}
+                </div>
                 <div className="text-lg font-bold font-mono text-amber-300 mt-0.5">
                   {progress.totalStars}
                   <span className="text-xs text-zinc-500 font-normal"> / {TOTAL_COURSE_STARS}</span>
@@ -721,10 +802,15 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
             {/* Lessons Completed */}
             <div className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-mono uppercase text-zinc-500">Progresso</div>
+                <div className="text-[10px] font-mono uppercase text-zinc-500">
+                  {lang === 'en' ? 'Progress' : 'Progresso'}
+                </div>
                 <div className="text-lg font-bold font-mono text-emerald-300 mt-0.5">
                   {progress.completedCount}
-                  <span className="text-xs text-zinc-500 font-normal"> / {TOTAL_COURSE_LESSONS} aulas</span>
+                  <span className="text-xs text-zinc-500 font-normal">
+                    {' '}
+                    / {TOTAL_COURSE_LESSONS} {lang === 'en' ? 'lessons' : 'aulas'}
+                  </span>
                 </div>
               </div>
               <CheckCircle2 className="w-6 h-6 text-emerald-400" />
@@ -733,11 +819,19 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
             {/* Daily Streak */}
             <div className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-mono uppercase text-zinc-500">Ofensiva</div>
+                <div className="text-[10px] font-mono uppercase text-zinc-500">
+                  {lang === 'en' ? 'Streak' : 'Ofensiva'}
+                </div>
                 <div className="text-lg font-bold font-mono text-orange-300 mt-0.5">
                   {progress.streakDays}{' '}
                   <span className="text-xs text-zinc-500 font-normal">
-                    {progress.streakDays === 1 ? 'dia' : 'dias'}
+                    {lang === 'en'
+                      ? progress.streakDays === 1
+                        ? 'day'
+                        : 'days'
+                      : progress.streakDays === 1
+                        ? 'dia'
+                        : 'dias'}
                   </span>
                 </div>
               </div>
@@ -748,7 +842,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
           {/* Achievements Strip */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-mono uppercase text-zinc-500 mr-1 flex items-center gap-1">
-              <Award className="w-3.5 h-3.5" /> Conquistas:
+              <Award className="w-3.5 h-3.5" /> {lang === 'en' ? 'Badges:' : 'Conquistas:'}
             </span>
             {achievements.map((a) => (
               <span
@@ -772,14 +866,16 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
           {/* Left Column: 8-Week Interactive Roadmap */}
           <aside className="rounded-xl bg-[#111114] border border-white/[0.08] overflow-hidden">
             <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-200">Grade do Curso (8 Semanas)</span>
+              <span className="text-xs font-semibold text-zinc-200">
+                {lang === 'en' ? 'Course Roadmap (8 Weeks)' : 'Grade do Curso (8 Semanas)'}
+              </span>
               <span className="text-[10px] font-mono text-zinc-500">
                 {Math.round((progress.completedCount / TOTAL_COURSE_LESSONS) * 100)}%
               </span>
             </div>
 
             <div className="divide-y divide-white/[0.05] max-h-[760px] overflow-y-auto">
-              {COURSE_WEEKS.map((wk) => {
+              {localizedWeeks.map((wk) => {
                 const isOpen = expandedWeek === wk.week;
                 const doneInWeek = wk.lessons.filter((l) => progress.lessons[l.id]?.completed).length;
                 return (
@@ -801,10 +897,11 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                               wk.level,
                             )}`}
                           >
-                            {wk.level}
+                            {wk.levelLabel}
                           </span>
                           <span className="text-[10px] font-mono text-zinc-500">
-                            {doneInWeek}/{wk.lessons.length} concluídas
+                            {doneInWeek}/{wk.lessons.length}{' '}
+                            {lang === 'en' ? 'completed' : 'concluídas'}
                           </span>
                         </div>
                       </div>
@@ -876,14 +973,16 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[#ff6448]">
-                      Semana {activeLesson.week} · Aula {activeLesson.lessonNum} de 3
+                      {lang === 'en'
+                        ? `Week ${activeLesson.week} · Lesson ${activeLesson.lessonNum} of 3`
+                        : `Semana ${activeLesson.week} · Aula ${activeLesson.lessonNum} de 3`}
                     </span>
                     <span
                       className={`text-[10px] font-mono px-2 py-0.5 rounded border ${levelBadgeStyle(
                         activeLesson.level,
                       )}`}
                     >
-                      {activeLesson.level}
+                      {activeLesson.levelLabel}
                     </span>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-300">
                       {activeLesson.bpm} BPM · {activeLesson.events.length} notas
@@ -924,6 +1023,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
               {/* ElevenLabs PT-BR Narrator Audio Bar */}
               <div className="rounded-xl bg-[#09090b] border border-white/[0.08] p-3.5 space-y-2.5">
                 <audio
+                  key={activeLesson.audioUrl}
                   ref={audioRef}
                   src={activeLesson.audioUrl}
                   preload="metadata"
@@ -949,23 +1049,29 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                     {voicePlaying ? (
                       <>
                         <Pause className="w-3.5 h-3.5 fill-current" />
-                        <span>Pausar Professor</span>
+                        <span>{lang === 'en' ? 'Pause Coach' : 'Pausar Professor'}</span>
                       </>
                     ) : (
                       <>
                         <Headphones className="w-3.5 h-3.5" />
-                        <span>Ouvir Explicação da Aula</span>
+                        <span>
+                          {lang === 'en' ? 'Listen to Lesson Coaching' : 'Ouvir Explicação da Aula'}
+                        </span>
                       </>
                     )}
                   </button>
 
                   <div className="flex-1 min-w-[160px] space-y-1">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
-                      <span className="flex items-center gap-1.5">
-                        <Volume2 className="w-3 h-3 text-[#ff6448]" />
-                        <span>Narração em Português · ElevenLabs AI</span>
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400">
+                      <span className="flex items-center gap-1.5 min-w-0 truncate">
+                        <Volume2 className="w-3 h-3 text-[#ff6448] shrink-0" />
+                        <span className="truncate">
+                          {lang === 'en'
+                            ? 'English Voice Coaching · ElevenLabs AI'
+                            : 'Narração em Português · ElevenLabs AI'}
+                        </span>
                       </span>
-                      <span>
+                      <span className="whitespace-nowrap shrink-0 tabular-nums">
                         {formatAudioClock(voiceCurrent)} / {formatAudioClock(voiceDuration)}
                       </span>
                     </div>
@@ -1002,7 +1108,13 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                       onClick={() => setShowTranscript((v) => !v)}
                       className="px-2.5 py-1 rounded bg-[#18181c] border border-white/[0.08] text-[10px] font-medium text-zinc-300 hover:text-white"
                     >
-                      {showTranscript ? 'Ocultar roteiro' : 'Ver roteiro'}
+                      {lang === 'en'
+                        ? showTranscript
+                          ? 'Hide script'
+                          : 'Show script'
+                        : showTranscript
+                          ? 'Ocultar roteiro'
+                          : 'Ver roteiro'}
                     </button>
                   </div>
                 </div>
@@ -1024,7 +1136,9 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                    Contagem &amp; Manulação (D = Direita · E = Esquerda · PÉ = Bumbo)
+                    {lang === 'en'
+                      ? 'Counting & Sticking (R = Right · L = Left · KICK = Foot)'
+                      : 'Contagem & Manulação (D = Direita · E = Esquerda · PÉ = Bumbo)'}
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {activeLesson.focusPieces.map((pid) => {
@@ -1089,10 +1203,16 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                       {card.kind === 'vr_tip' && <Sparkles className="w-3 h-3 text-emerald-400" />}
                       <span>
                         {card.kind === 'technique'
-                          ? 'Técnica'
+                          ? lang === 'en'
+                            ? 'Technique'
+                            : 'Técnica'
                           : card.kind === 'notation'
-                            ? 'Partitura PAS'
-                            : 'Dica Prática'}
+                            ? lang === 'en'
+                              ? 'PAS Notation'
+                              : 'Partitura PAS'
+                            : lang === 'en'
+                              ? 'Practice Tip'
+                              : 'Dica Prática'}
                       </span>
                     </div>
                     <div className="text-xs font-semibold text-zinc-100">{card.title}</div>
@@ -1119,7 +1239,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                       }`}
                     >
                       <Drum className="w-3.5 h-3.5" />
-                      <span>Bateria 3D</span>
+                      <span>{lang === 'en' ? '3D Drums' : 'Bateria 3D'}</span>
                     </button>
                     <button
                       type="button"
@@ -1131,7 +1251,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                       }`}
                     >
                       <FileMusic className="w-3.5 h-3.5" />
-                      <span>Partitura PAS</span>
+                      <span>{lang === 'en' ? 'PAS Sheet' : 'Partitura PAS'}</span>
                     </button>
                   </div>
 
@@ -1149,7 +1269,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                           : 'text-zinc-500 hover:text-zinc-200'
                       }`}
                     >
-                      Demonstração
+                      {lang === 'en' ? 'Demo' : 'Demonstração'}
                     </button>
                     <button
                       type="button"
@@ -1167,7 +1287,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                       }`}
                     >
                       <Gamepad2 className="w-3.5 h-3.5" />
-                      <span>Praticar (Valendo ★)</span>
+                      <span>{lang === 'en' ? 'Practice (Earn ★)' : 'Praticar (Valendo ★)'}</span>
                     </button>
                   </div>
                 </div>
@@ -1380,12 +1500,15 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                 <div className="flex items-center gap-2">
                   <HelpCircle className="w-4 h-4 text-[#ff6448]" />
                   <h3 className="text-sm font-semibold text-zinc-100">
-                    Desafio de Teoria &amp; Leitura de Partitura (+35 XP)
+                    {lang === 'en'
+                      ? 'Music Theory & Sheet-Reading Quiz (+35 XP)'
+                      : 'Desafio de Teoria & Leitura de Partitura (+35 XP)'}
                   </h3>
                 </div>
                 {activeLessonProg?.quizPassed && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-medium text-emerald-300">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Quiz aprovado!
+                    <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                    {lang === 'en' ? 'Quiz passed!' : 'Quiz aprovado!'}
                   </span>
                 )}
               </div>
@@ -1467,7 +1590,7 @@ export const AcademyView: React.FC<AcademyViewProps> = ({
                   onClick={() => void handleSubmitQuiz()}
                   className="ml-auto px-4 py-2 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] disabled:opacity-40 text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  Verificar Respostas
+                  {lang === 'en' ? 'Check Answers' : 'Verificar Respostas'}
                 </button>
               </div>
             </div>

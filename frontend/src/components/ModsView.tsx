@@ -7,37 +7,32 @@ import {
   GraduationCap,
   Layers,
   Loader2,
+  MessageSquare,
   Package,
   RefreshCw,
   Search,
   Sparkles,
   Star,
-  Trash2,
   Upload,
-  Usb,
   Wrench,
 } from 'lucide-react';
 import { User } from '../firebase/config';
 import {
   ALL_MOD_CATEGORIES,
   CommunityModMeta,
-  deleteCommunityMod,
-  listCommunityMods,
+  listAllModsMerged,
   MOD_CATEGORY_META,
   ModCategory,
   ModPlatform,
-  OFFICIAL_STUDIO_MODS,
-  rateCommunityMod,
-  triggerModBrowserDownload,
 } from '../firebase/modsService';
 import { formatBytesCompact } from '../utils/localMediaStore';
 import { PublishModModal } from './PublishModModal';
 
 interface ModsViewProps {
   user: User | null;
+  refreshToken?: number;
   onRequireAuth: (reason?: string) => void;
-  onInstallModInQuestApp: (mod: CommunityModMeta) => void;
-  onOpenAcademy?: () => void;
+  onOpenModPage: (mod: CommunityModMeta, openCourseDirectly?: boolean) => void;
 }
 
 type SortMode = 'relevant' | 'recent' | 'rating' | 'downloads';
@@ -61,11 +56,11 @@ function CategoryIcon({ category, className }: { category: ModCategory; classNam
 
 export const ModsView: React.FC<ModsViewProps> = ({
   user,
+  refreshToken = 0,
   onRequireAuth,
-  onInstallModInQuestApp,
-  onOpenAcademy,
+  onOpenModPage,
 }) => {
-  const [communityMods, setCommunityMods] = useState<CommunityModMeta[]>([]);
+  const [allMods, setAllMods] = useState<CommunityModMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -73,15 +68,14 @@ export const ModsView: React.FC<ModsViewProps> = ({
   const [platform, setPlatform] = useState<'all' | ModPlatform>('all');
   const [sortBy, setSortBy] = useState<SortMode>('relevant');
   const [publishOpen, setPublishOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
 
   const fetchMods = async () => {
     setLoading(true);
     setError(null);
     try {
-      const items = await listCommunityMods();
-      setCommunityMods(items);
+      const items = await listAllModsMerged();
+      setAllMods(items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar mods da comunidade.');
     } finally {
@@ -91,9 +85,7 @@ export const ModsView: React.FC<ModsViewProps> = ({
 
   useEffect(() => {
     void fetchMods();
-  }, []);
-
-  const allMods = useMemo(() => [...OFFICIAL_STUDIO_MODS, ...communityMods], [communityMods]);
+  }, [refreshToken]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -133,403 +125,308 @@ export const ModsView: React.FC<ModsViewProps> = ({
     setPublishOpen(true);
   };
 
-  const handleRate = async (mod: CommunityModMeta, stars: number) => {
-    if (mod.isOfficial) return;
-    if (!user) {
-      onRequireAuth('Entre na sua conta para avaliar mods.');
-      return;
-    }
-    try {
-      const res = await rateCommunityMod(mod.id, stars);
-      setCommunityMods((prev) =>
-        prev.map((item) =>
-          item.id === mod.id
-            ? { ...item, ratingAvg: res.ratingAvg, ratingCount: res.ratingCount }
-            : item,
-        ),
-      );
-    } catch {
-      // non-fatal
-    }
-  };
-
-  const handleDelete = async (modId: string) => {
-    setDeletingId(modId);
-    try {
-      await deleteCommunityMod(modId);
-      setCommunityMods((prev) => prev.filter((m) => m.id !== modId));
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   return (
     <div className="flex-1 overflow-y-auto bg-[#09090b]">
       <div className="max-w-7xl mx-auto px-5 py-7 space-y-6">
         {/* Editorial Header */}
-        <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-white/[0.08]">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
               <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d2e]" />
-              Mods &amp; Pacotes VR · Instalação em 1 clique via App Rust
+              <span>Mods, Cursos VR (PT-BR &amp; EN), Layouts &amp; Partituras PDF</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-              Mods para Paradiddle VR
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
+              Mods &amp; Pacotes Paradiddle VR
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Ambientes 3D (<code className="text-zinc-300">.pak</code>), baterias customizadas, layouts ergonômicos,
-              partituras para a estante virtual (<code className="text-zinc-300">PDFs/</code>) e pacotes de curso —
-              prontos para <b>Meta Quest 2 / 3 / 3S</b> e <b>PCVR</b>.
+            <p className="text-xs text-zinc-400 max-w-2xl">
+              Clique em qualquer mod para ver prints, avaliações, comentários, instalar no Meta Quest 2 / 3 / 3S em 1 clique
+              ou abrir o Curso Completo de Bateria em Português e Inglês.
             </p>
           </div>
 
-          <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowGuide((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111114] hover:bg-[#18181c] border border-white/[0.09] text-zinc-300 text-xs font-medium transition cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Como funciona</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenPublish}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Publicar mod</span>
-              </button>
-            </div>
-            <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-500">
-              <span>
-                <b className="text-zinc-200">{allMods.length}</b> itens disponíveis
-              </span>
-              <span>·</span>
-              <span>
-                <b className="text-zinc-200">Quest 2 / 3 / 3S</b> &amp; PCVR
-              </span>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowGuide((v) => !v)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-zinc-200 text-xs font-medium transition cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-zinc-400" />
+              <span>Como criar mods .pak</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenPublish}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Publicar Mod</span>
+            </button>
           </div>
-        </section>
+        </div>
 
-        {/* Collapsible Technical Guide for Paradiddle Workshop & Folders */}
+        {/* Collapsible UE 5.4 ParadiddleWorkshop Modding Guide */}
         {showGuide && (
-          <section className="rounded-xl bg-[#111114] border border-white/[0.09] p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                Pastas oficiais de Mods no Paradiddle VR (Instalador Automático)
-              </h2>
+          <div className="rounded-xl bg-[#111114] border border-white/[0.08] p-4 space-y-2.5 text-xs text-zinc-300">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-zinc-100">
+                Pastas oficiais de Mods no Meta Quest 2 / 3 / 3S e PCVR
+              </span>
               <a
                 href="https://github.com/kasapoli/ParadiddleWorkshop"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] text-[#ff6f55] hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] text-[#ff6448] hover:underline"
               >
-                SDK Oficial ParadiddleWorkshop (UE 5.4)
+                <span>ParadiddleWorkshop SDK (UE 5.4)</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-              {[
-                {
-                  title: 'Mods .pak (Ambientes / Baterias)',
-                  path: '/sdcard/Paradiddle/Mods/<Mod>/',
-                  desc: 'Ative dentro do jogo em Loadouts → Mods.',
-                },
-                {
-                  title: 'Layouts de Kit (.rlrr / .json)',
-                  path: '/sdcard/Paradiddle/DrumLayouts/',
-                  desc: 'Carregue direto no menu Drum Set dentro do VR.',
-                },
-                {
-                  title: 'Partituras em PDF (Estante 3D)',
-                  path: '/sdcard/Paradiddle/PDFs/',
-                  desc: 'Abra na estante de partitura 3D ao lado da bateria.',
-                },
-                {
-                  title: 'Pacotes de Aulas / Curso VR',
-                  path: '/sdcard/Paradiddle/Songs/ + PDFs/',
-                  desc: 'Instala aulas com voz ElevenLabs + apostila em 1 clique.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 space-y-1.5"
-                >
-                  <div className="font-semibold text-zinc-200 text-[11.5px]">{item.title}</div>
-                  <div className="font-mono text-[10px] text-emerald-300/90 break-all">{item.path}</div>
-                  <p className="text-[11px] text-zinc-500 leading-snug">{item.desc}</p>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-[11px] text-zinc-400">
+              <div className="rounded-lg bg-[#09090b] border border-white/[0.06] p-2.5">
+                <div className="font-mono text-purple-300">/Paradiddle/Mods/</div>
+                <p className="mt-1">Arquivos .pak compilados (ambientes 3D, tambores e baquetas).</p>
+              </div>
+              <div className="rounded-lg bg-[#09090b] border border-white/[0.06] p-2.5">
+                <div className="font-mono text-sky-300">/Paradiddle/DrumLayouts/</div>
+                <p className="mt-1">Layouts de posicionamento de kit (.rlrr / .json).</p>
+              </div>
+              <div className="rounded-lg bg-[#09090b] border border-white/[0.06] p-2.5">
+                <div className="font-mono text-emerald-300">/Paradiddle/PDFs/</div>
+                <p className="mt-1">Partituras e guias PDF para a estante virtual 3D do jogo.</p>
+              </div>
+              <div className="rounded-lg bg-[#09090b] border border-white/[0.06] p-2.5">
+                <div className="font-mono text-amber-300">/Paradiddle/Songs/</div>
+                <p className="mt-1">Aulas jogáveis do Curso VR com narração ElevenLabs sincronizada.</p>
+              </div>
             </div>
-          </section>
+          </div>
         )}
 
-        {/* Filter & Search Toolbar */}
-        <section className="space-y-3">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar mod, ambiente 3D, layout de bateria ou criador..."
-                className="w-full pl-9 pr-3 py-2 rounded-md bg-[#111114] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-white/25 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center bg-[#111114] border border-white/[0.08] rounded-md p-0.5">
-                {(
-                  [
-                    ['all', 'Todas'],
-                    ['quest', 'Quest 2 / 3'],
-                    ['pcvr', 'PCVR'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setPlatform(id)}
-                    className={`px-2.5 py-1 rounded text-[11px] font-medium transition ${
-                      platform === id
-                        ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                        : 'text-zinc-400 hover:text-zinc-100'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="bg-[#111114] border border-white/[0.09] rounded-md px-2.5 py-1.5 text-[11px] text-zinc-200 focus:outline-none"
-              >
-                <option value="relevant">Mais relevantes</option>
-                <option value="recent">Mais recentes</option>
-                <option value="rating">Melhor avaliados</option>
-                <option value="downloads">Mais baixados</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={() => void fetchMods()}
-                className="p-1.5 rounded-md bg-[#111114] border border-white/[0.08] text-zinc-400 hover:text-white"
-                title="Atualizar lista de mods"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
+        {/* Search + Platform + Sort Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex-1 min-w-[220px] max-w-md relative">
+            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar mods, curso PT/EN, layouts, ambientes ou PDFs..."
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#111114] border border-white/[0.08] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-white/25"
+            />
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex bg-[#111114] border border-white/[0.08] rounded-lg p-0.5 text-[11px]">
+              {(
+                [
+                  ['all', 'Todas'],
+                  ['quest', 'Quest'],
+                  ['pcvr', 'PCVR'],
+                ] as const
+              ).map(([p, lbl]) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPlatform(p)}
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                    platform === p
+                      ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortMode)}
+              className="px-2.5 py-1.5 rounded-lg bg-[#111114] border border-white/[0.08] text-xs text-zinc-200 focus:outline-none"
+            >
+              <option value="relevant">Mais relevantes</option>
+              <option value="recent">Mais recentes</option>
+              <option value="rating">Melhor avaliados</option>
+              <option value="downloads">Mais baixados</option>
+            </select>
+
             <button
               type="button"
-              onClick={() => setCategory('all')}
-              className={`px-2.5 py-1.5 rounded-md text-[11px] font-medium whitespace-nowrap transition ${
-                category === 'all'
+              onClick={() => void fetchMods()}
+              className="p-2 rounded-lg bg-[#111114] hover:bg-[#18181c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition"
+              title="Atualizar lista de mods"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Category Pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCategory('all')}
+            className={`px-3 py-1.5 rounded-md text-xs transition cursor-pointer ${
+              category === 'all'
+                ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                : 'bg-[#111114] border border-white/[0.08] text-zinc-400 hover:text-zinc-100'
+            }`}
+          >
+            Todos ({allMods.length})
+          </button>
+          {ALL_MOD_CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCategory(c)}
+              className={`px-3 py-1.5 rounded-md text-xs transition cursor-pointer ${
+                category === c
                   ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                  : 'bg-[#111114] border border-white/[0.07] text-zinc-400 hover:text-zinc-100'
+                  : 'bg-[#111114] border border-white/[0.08] text-zinc-400 hover:text-zinc-100'
               }`}
             >
-              Todos
+              {MOD_CATEGORY_META[c].label}
             </button>
-            {ALL_MOD_CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCategory(c)}
-                className={`px-2.5 py-1.5 rounded-md text-[11px] font-medium whitespace-nowrap transition ${
-                  category === c
-                    ? 'bg-zinc-100 text-zinc-950 font-semibold'
-                    : 'bg-[#111114] border border-white/[0.07] text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                {MOD_CATEGORY_META[c].label}
-              </button>
-            ))}
-          </div>
-        </section>
+          ))}
+        </div>
 
+        {/* Error / Loading / Empty */}
         {error && (
-          <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-xs text-rose-300">
+          <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-200">
             {error}
           </div>
         )}
 
-        {/* Mods Grid */}
-        {loading && communityMods.length === 0 && filtered.length === 0 ? (
-          <div className="py-16 flex flex-col items-center justify-center text-zinc-500 gap-2">
-            <Loader2 className="w-5 h-5 animate-spin" />
-            <span className="text-xs">Carregando catálogo de mods...</span>
+        {loading && allMods.length === 0 ? (
+          <div className="py-16 flex items-center justify-center gap-2 text-xs text-zinc-500">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Carregando catálogo de mods...</span>
           </div>
-        ) : filtered.length > 0 ? (
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl bg-[#111114] border border-white/[0.08] py-14 text-center space-y-2">
+            <Package className="w-8 h-8 text-zinc-600 mx-auto" />
+            <div className="text-sm font-medium text-zinc-200">Nenhum mod encontrado</div>
+            <p className="text-xs text-zinc-500">
+              Ajuste os filtros ou seja o primeiro a publicar um mod nesta categoria!
+            </p>
+          </div>
+        ) : (
+          /* Clean Editorial Mod Cards Grid (click card -> ModPageView with gallery, stars & comments) */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((mod) => {
-              const meta = MOD_CATEGORY_META[mod.category];
-              const isOwner = Boolean(user && mod.authorUid === user.uid && !mod.isOfficial);
-
+              const cat = MOD_CATEGORY_META[mod.category];
               return (
-                <article
+                <div
                   key={mod.id}
-                  className="bg-[#111114] border border-white/[0.08] hover:border-white/25 rounded-xl overflow-hidden flex flex-col transition-colors"
+                  onClick={() => onOpenModPage(mod)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenModPage(mod);
+                    }
+                  }}
+                  className="group rounded-xl bg-[#111114] border border-white/[0.08] hover:border-white/30 transition overflow-hidden flex flex-col cursor-pointer text-left"
                 >
-                  {/* Visual Banner Header */}
-                  <div className="relative h-40 bg-[#0d0d10] border-b border-white/[0.06] overflow-hidden flex items-center justify-center">
+                  {/* 16:9 Mod Cover Preview */}
+                  <div className="relative aspect-video bg-[#09090b] border-b border-white/[0.06] overflow-hidden flex items-center justify-center">
                     {mod.coverDataUrl ? (
-                      <img src={mod.coverDataUrl} alt={mod.title} className="w-full h-full object-cover" />
+                      <img
+                        src={mod.coverDataUrl}
+                        alt={mod.title}
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
-                      <div className="flex flex-col items-center gap-2 text-zinc-600">
-                        <div className="w-12 h-12 rounded-xl bg-[#18181c] border border-white/[0.09] flex items-center justify-center text-zinc-300">
-                          <CategoryIcon category={mod.category} className="w-6 h-6" />
-                        </div>
-                        <span className="font-mono text-[10px] text-zinc-500">{meta.targetFolder}</span>
-                      </div>
+                      <CategoryIcon category={mod.category} className="w-10 h-10 text-zinc-600" />
                     )}
 
-                    {/* Top badges */}
-                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-medium backdrop-blur-sm ${meta.badgeClass}`}
-                      >
-                        {meta.shortLabel}
-                      </span>
+                    {/* Top-left Category Badge */}
+                    <span
+                      className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 border text-[10px] font-medium backdrop-blur-xs ${cat.badgeClass}`}
+                    >
+                      {cat.shortLabel}
+                    </span>
 
-                      <div className="flex items-center gap-1">
-                        {mod.isOfficial && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#ff4d2e]/90 text-white text-[9.5px] font-mono font-semibold">
-                            OFICIAL
-                          </span>
-                        )}
-                        <span className="px-2 py-0.5 rounded bg-black/75 border border-white/10 text-[10px] font-mono text-zinc-200">
-                          {mod.platforms.map((p) => (p === 'quest' ? 'Quest' : 'PCVR')).join(' · ')}
+                    {/* Top-right Official / Language Badges */}
+                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                      {mod.courseLang && (
+                        <span className="px-2 py-0.5 rounded bg-black/80 border border-white/15 text-[10px] font-mono text-zinc-100">
+                          {mod.courseLang === 'en' ? 'EN' : 'PT-BR'}
                         </span>
-                      </div>
+                      )}
+                      {mod.isOfficial && (
+                        <span className="px-2 py-0.5 rounded bg-black/80 border border-[#ff4d2e]/50 text-[10px] font-mono font-semibold text-[#ff7860]">
+                          OFICIAL
+                        </span>
+                      )}
                     </div>
+
+                    {/* Screenshot count badge */}
+                    {mod.screenshots && mod.screenshots.length > 1 && (
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] font-mono text-zinc-300">
+                        {mod.screenshots.length} prints
+                      </span>
+                    )}
                   </div>
 
-                  {/* Body */}
+                  {/* Card Body */}
                   <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-zinc-100 leading-snug">{mod.title}</h3>
-                        <span className="font-mono text-[10px] text-zinc-500 shrink-0">
-                          v{mod.modVersion}
-                        </span>
-                      </div>
-                      <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">{mod.summary}</p>
-
-                      <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono text-zinc-500 pt-0.5">
-                        <span className="px-1.5 py-0.5 rounded bg-[#09090b] border border-white/[0.07] text-zinc-300">
-                          {meta.targetFolder}
-                        </span>
-                        {mod.fileSizeBytes > 0 && <span>{formatBytesCompact(mod.fileSizeBytes)}</span>}
-                        <span>·</span>
-                        <span className="truncate text-zinc-400">{mod.authorName}</span>
-                      </div>
+                    <div className="space-y-1.5">
+                      <h3 className="text-sm font-semibold text-zinc-100 line-clamp-1">
+                        {mod.title}
+                      </h3>
+                      <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                        {mod.summary}
+                      </p>
                     </div>
 
-                    <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
-                      {/* Rating + Downloads */}
-                      <div className="flex items-center justify-between text-[11px] font-mono">
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <button
-                              key={s}
-                              type="button"
-                              disabled={mod.isOfficial}
-                              onClick={() => void handleRate(mod, s)}
-                              className={mod.isOfficial ? 'cursor-default' : 'cursor-pointer hover:scale-110 transition'}
-                              title={mod.isOfficial ? 'Pacote oficial' : `Avaliar com ${s} estrelas`}
-                            >
-                              <Star
-                                className={`w-3 h-3 ${
-                                  s <= Math.round(mod.ratingAvg)
-                                    ? 'text-amber-400 fill-amber-400'
-                                    : 'text-zinc-700'
-                                }`}
-                              />
-                            </button>
-                          ))}
-                          <span className="text-zinc-300 ml-1">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                        <span className="text-zinc-400 truncate max-w-[160px]">
+                          {mod.authorName}
+                        </span>
+                        <span>
+                          v{mod.modVersion}
+                          {mod.fileSizeBytes > 0 ? ` · ${formatBytesCompact(mod.fileSizeBytes)}` : ''}
+                        </span>
+                      </div>
+
+                      {/* Bottom Metrics Bar: Stars · Comments · Downloads */}
+                      <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                        <span className="inline-flex items-center gap-1">
+                          <Star
+                            className={`w-3.5 h-3.5 ${
+                              mod.ratingCount > 0
+                                ? 'text-amber-400 fill-amber-400'
+                                : 'text-zinc-600'
+                            }`}
+                          />
+                          <span className="text-zinc-200">
                             {mod.ratingCount > 0 ? mod.ratingAvg.toFixed(1) : '—'}
                           </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-zinc-400">
-                          {!mod.isOfficial && (
-                            <span className="inline-flex items-center gap-1">
-                              <Download className="w-3 h-3" />
-                              {mod.downloads}
-                            </span>
+                          {mod.ratingCount > 0 && (
+                            <span className="text-zinc-500">({mod.ratingCount})</span>
                           )}
-                          {isOwner && (
-                            <button
-                              type="button"
-                              disabled={deletingId === mod.id}
-                              onClick={() => void handleDelete(mod.id)}
-                              className="p-1 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
-                              title="Excluir seu mod"
-                            >
-                              {deletingId === mod.id ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Trash2 className="w-3 h-3" />
-                              )}
-                            </button>
-                          )}
+                        </span>
+
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1">
+                            <MessageSquare className="w-3.5 h-3.5 text-zinc-500" />
+                            <span>{mod.commentCount}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Download className="w-3.5 h-3.5 text-zinc-500" />
+                            <span>{mod.downloads}</span>
+                          </span>
                         </div>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="flex items-center gap-1.5">
-                        {mod.id === 'official_course_vr_bundle' && onOpenAcademy ? (
-                          <button
-                            type="button"
-                            onClick={onOpenAcademy}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md bg-[#18181c] hover:bg-[#222228] border border-white/[0.08] text-zinc-200 text-[11px] font-medium transition cursor-pointer"
-                          >
-                            <GraduationCap className="w-3.5 h-3.5" />
-                            Abrir Curso
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => triggerModBrowserDownload(mod)}
-                            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md bg-[#18181c] hover:bg-[#222228] border border-white/[0.08] text-zinc-200 text-[11px] font-medium transition cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            Baixar
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => onInstallModInQuestApp(mod)}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-md bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-[11px] font-semibold transition cursor-pointer"
-                          title="Enviar direto para o Meta Quest 2 / 3 / 3S via App Rust"
-                        >
-                          <Usb className="w-3.5 h-3.5" />
-                          Instalar no Quest
-                        </button>
                       </div>
                     </div>
                   </div>
-                </article>
+                </div>
               );
             })}
-          </section>
-        ) : (
-          <section className="rounded-xl bg-[#111114] border border-white/[0.08] p-10 text-center space-y-2">
-            <Package className="w-7 h-7 text-zinc-600 mx-auto" />
-            <h3 className="text-sm font-semibold text-zinc-200">Nenhum mod encontrado com esse filtro</h3>
-            <p className="text-xs text-zinc-500">Limpe a busca ou publique o primeiro mod nesta categoria!</p>
-          </section>
+          </div>
         )}
       </div>
 

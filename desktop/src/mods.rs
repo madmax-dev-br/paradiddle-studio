@@ -22,6 +22,7 @@ use crate::rlrr::sanitize_folder_name;
 const MAX_MOD_ZIP_BYTES: u64 = 180 * 1024 * 1024;
 const MAX_MOD_ZIP_ENTRIES: usize = 500;
 const COURSE_BUNDLE_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_Curso_VR_8_Semanas.zip?alt=media";
+const COURSE_BUNDLE_EN_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_VR_Drum_Course_8_Weeks_EN.zip?alt=media";
 
 fn record_mod_download_url() -> String {
     format!("https://southamerica-east1-{FIREBASE_PROJECT}.cloudfunctions.net/recordModDownload")
@@ -31,17 +32,35 @@ pub fn official_studio_mods() -> Vec<CommunityMod> {
     vec![
         CommunityMod {
             id: "official_course_vr_bundle".to_string(),
-            title: "Curso Completo de Bateria VR — 8 Semanas (24 Aulas)".to_string(),
-            summary: "Pacote oficial com 24 aulas narradas em PT-BR (ElevenLabs) + guias de partitura PDF no suporte virtual do Paradiddle.".to_string(),
-            description: "Instala automaticamente todas as aulas em /sdcard/Paradiddle/Songs/ e o guia de partitura PAS em /sdcard/Paradiddle/PDFs/.".to_string(),
+            title: "Curso Completo de Bateria VR — 8 Semanas (Português)".to_string(),
+            summary: "24 aulas narradas em PT-BR (ElevenLabs) + guia de partitura PAS em PDF para a estante 3D do Paradiddle.".to_string(),
+            description: "Instala automaticamente todas as 24 aulas em /sdcard/Paradiddle/Songs/ e o guia PAS em /sdcard/Paradiddle/PDFs/.".to_string(),
             category: ModCategory::CoursePack,
-            version: "1.0.0".to_string(),
+            version: "1.1.0".to_string(),
             author_name: "Paradiddle Studio Oficial".to_string(),
             platforms: vec!["quest".to_string(), "pcvr".to_string()],
             cover_data_url: String::new(),
             file_url: Some(COURSE_BUNDLE_URL.to_string()),
             file_name: "Paradiddle_Studio_Curso_VR_8_Semanas.zip".to_string(),
             file_size: 10_517_728,
+            downloads: 0,
+            rating_avg: 5.0,
+            rating_count: 1,
+            is_official: true,
+        },
+        CommunityMod {
+            id: "official_course_vr_bundle_en".to_string(),
+            title: "Complete VR Drum Course — 8 Weeks (English)".to_string(),
+            summary: "24 progressive lessons with native English ElevenLabs voice coaching + 5-line PAS PDF sheet music guide.".to_string(),
+            description: "Automatically installs all 24 English lessons into Songs/ and the PAS Drum Notation PDF guide into PDFs/.".to_string(),
+            category: ModCategory::CoursePack,
+            version: "1.1.0".to_string(),
+            author_name: "Paradiddle Studio Official".to_string(),
+            platforms: vec!["quest".to_string(), "pcvr".to_string()],
+            cover_data_url: String::new(),
+            file_url: Some(COURSE_BUNDLE_EN_URL.to_string()),
+            file_name: "Paradiddle_Studio_VR_Drum_Course_8_Weeks_EN.zip".to_string(),
+            file_size: 8_808_354,
             downloads: 0,
             rating_avg: 5.0,
             rating_count: 1,

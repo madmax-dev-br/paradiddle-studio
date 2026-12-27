@@ -16,7 +16,17 @@ export const ALLOWED_MOD_CATEGORIES = new Set([
 
 export const ALLOWED_MOD_PLATFORMS = new Set(['quest', 'pcvr']);
 
+export const OFFICIAL_MOD_IDS = new Set([
+  'official_course_vr_bundle',
+  'official_course_vr_bundle_en',
+  'official_layout_rock_studio',
+  'official_layout_metal_pro',
+  'official_layout_beginner_academy',
+]);
+
 const MAX_MODS_PER_USER = 30;
+const MAX_MOD_SCREENSHOTS = 5;
+const MAX_SCREENSHOT_DATA_URL_LEN = 180_000;
 const MOD_PUBLISH_COOLDOWN_MS = 30 * 1000;
 const MOD_PUBLISH_HOURLY_LIMIT = 5;
 const MOD_PUBLISH_DAILY_LIMIT = 10;
@@ -89,11 +99,30 @@ export async function handlePublishMod(params: {
 
   const coverDataUrl = validateCoverDataUrl(payload.coverDataUrl);
 
+  // Validate up to 5 compressed screenshots (WebP/JPEG/PNG)
+  const screenshots: string[] = [];
+  if (Array.isArray(payload.screenshots)) {
+    for (const item of payload.screenshots.slice(0, MAX_MOD_SCREENSHOTS)) {
+      if (typeof item !== 'string' || !item.trim()) continue;
+      if (item.length > MAX_SCREENSHOT_DATA_URL_LEN) {
+        throw new HttpsError(
+          'invalid-argument',
+          'Cada print do mod deve estar comprimido (máx. ~130 KB em WebP).',
+        );
+      }
+      const validShot = validateCoverDataUrl(item);
+      if (validShot) screenshots.push(validShot);
+    }
+  }
+
   // Content moderation BEFORE consuming rate-limit budget
   assertCleanCommunityText(title, 'título do mod');
   assertCleanCommunityText(summary, 'resumo do mod');
   if (description) assertCleanCommunityText(description, 'descrição do mod');
   if (coverDataUrl) await moderateCoverImage(coverDataUrl);
+  for (const shot of screenshots) {
+    await moderateCoverImage(shot);
+  }
 
   // Per-account quota
   const countSnap = await db.collection('mods').where('authorUid', '==', uid).count().get();
@@ -145,6 +174,7 @@ export async function handlePublishMod(params: {
     modVersion,
     installSubfolder,
     coverDataUrl,
+    screenshots,
     fileName: '',
     fileUrl: '',
     fileSizeBytes: 0,
@@ -153,6 +183,7 @@ export async function handlePublishMod(params: {
     authorName,
     authorPhoto,
     downloads: 0,
+    commentCount: 0,
     ratingSum: 0,
     ratingCount: 0,
     ratingAvg: 0,
@@ -304,17 +335,34 @@ export async function handleRecordModDownload(params: {
 
   const modRef = db.collection('mods').doc(modId);
   const snap = await modRef.get();
-  if (!snap.exists) {
+  const isOfficial = OFFICIAL_MOD_IDS.has(modId);
+  if (!snap.exists && !isOfficial) {
     throw new HttpsError('not-found', 'Mod não encontrado.');
   }
-  const curDownloads = Number(snap.data()?.downloads || 0);
+  const curDownloads = snap.exists ? Number(snap.data()?.downloads || 0) : 0;
   const dedupKey = `moddl_dedup_${sha256Short(`${ipHash}|${modId}`)}`;
   const acquired = await tryAcquireDedupLock(db, dedupKey, DOWNLOAD_DEDUP_TTL_MS);
   if (!acquired) {
     return { counted: false, downloads: curDownloads };
   }
 
-  await modRef.update({ downloads: FieldValue.increment(1) });
+  if (snap.exists) {
+    await modRef.update({ downloads: FieldValue.increment(1) });
+  } else {
+    await modRef.set(
+      {
+        isOfficial: true,
+        ready: true,
+        downloads: 1,
+        commentCount: 0,
+        ratingSum: 0,
+        ratingCount: 0,
+        ratingAvg: 0,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  }
   return { counted: true, downloads: curDownloads + 1 };
 }
 
@@ -342,13 +390,14 @@ export async function handleRateMod(params: {
 
   const modRef = db.collection('mods').doc(modId);
   const ratingRef = modRef.collection('ratings').doc(uid);
+  const isOfficial = OFFICIAL_MOD_IDS.has(modId);
 
   const result = await db.runTransaction(async (tx) => {
     const [modSnap, ratingSnap] = await Promise.all([tx.get(modRef), tx.get(ratingRef)]);
-    if (!modSnap.exists) {
+    if (!modSnap.exists && !isOfficial) {
       throw new HttpsError('not-found', 'Mod não encontrado.');
     }
-    const data = modSnap.data() as Record<string, unknown>;
+    const data = (modSnap.exists ? modSnap.data() : {}) as Record<string, unknown>;
     let ratingSum = Number(data.ratingSum || 0);
     let ratingCount = Number(data.ratingCount || 0);
 
@@ -361,9 +410,131 @@ export async function handleRateMod(params: {
     }
     const ratingAvg = ratingCount > 0 ? Number((ratingSum / ratingCount).toFixed(2)) : 0;
     tx.set(ratingRef, { uid, rating, updatedAt: FieldValue.serverTimestamp() });
-    tx.update(modRef, { ratingSum, ratingCount, ratingAvg });
+    if (modSnap.exists) {
+      tx.update(modRef, { ratingSum, ratingCount, ratingAvg });
+    } else {
+      tx.set(
+        modRef,
+        {
+          isOfficial: true,
+          ready: true,
+          downloads: 0,
+          commentCount: 0,
+          ratingSum,
+          ratingCount,
+          ratingAvg,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
     return { ratingAvg, ratingCount, userRating: rating };
   });
 
   return { ok: true, ...result };
+}
+
+export async function handleAddModComment(params: {
+  db: Firestore;
+  uid: string;
+  ipHash: string;
+  authorName: string;
+  authorPhoto: string;
+  payload: Record<string, unknown>;
+}): Promise<{ ok: boolean; commentId: string; commentCount: number }> {
+  const { db, uid, ipHash, authorName, authorPhoto, payload } = params;
+  const modId = validateSongId(payload.modId);
+  const text = asCleanString(payload.text, 'comentário', 2, 500);
+  assertCleanCommunityText(text, 'comentário');
+
+  await enforceRateLimits(db, [
+    {
+      bucketId: `modcmt_u_1h_${uid}`,
+      maxRequests: 15,
+      windowMs: ONE_HOUR_MS,
+      cooldownMs: 10_000,
+      actionLabel: 'comentar em mods',
+    },
+    {
+      bucketId: `modcmt_ip_1h_${ipHash}`,
+      maxRequests: 30,
+      windowMs: ONE_HOUR_MS,
+      actionLabel: 'comentar a partir desta rede',
+    },
+  ]);
+
+  const modRef = db.collection('mods').doc(modId);
+  const isOfficial = OFFICIAL_MOD_IDS.has(modId);
+  const commentRef = modRef.collection('comments').doc();
+
+  const commentCount = await db.runTransaction(async (tx) => {
+    const modSnap = await tx.get(modRef);
+    if (!modSnap.exists && !isOfficial) {
+      throw new HttpsError('not-found', 'Mod não encontrado.');
+    }
+    const prevCount = modSnap.exists ? Number(modSnap.data()?.commentCount || 0) : 0;
+    const nextCount = prevCount + 1;
+    tx.set(commentRef, {
+      uid,
+      authorName,
+      authorPhoto,
+      text,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    if (modSnap.exists) {
+      tx.update(modRef, { commentCount: nextCount });
+    } else {
+      tx.set(
+        modRef,
+        {
+          isOfficial: true,
+          ready: true,
+          downloads: 0,
+          commentCount: nextCount,
+          ratingSum: 0,
+          ratingCount: 0,
+          ratingAvg: 0,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
+    return nextCount;
+  });
+
+  return { ok: true, commentId: commentRef.id, commentCount };
+}
+
+export async function handleDeleteModComment(params: {
+  db: Firestore;
+  uid: string;
+  payload: Record<string, unknown>;
+}): Promise<{ ok: boolean; commentCount: number }> {
+  const { db, uid, payload } = params;
+  const modId = validateSongId(payload.modId);
+  const commentId = validateSongId(payload.commentId);
+
+  const modRef = db.collection('mods').doc(modId);
+  const commentRef = modRef.collection('comments').doc(commentId);
+
+  const commentCount = await db.runTransaction(async (tx) => {
+    const [modSnap, cSnap] = await Promise.all([tx.get(modRef), tx.get(commentRef)]);
+    if (!cSnap.exists) {
+      throw new HttpsError('not-found', 'Comentário não encontrado.');
+    }
+    const cData = cSnap.data() as Record<string, unknown>;
+    const mData = (modSnap.exists ? modSnap.data() : {}) as Record<string, unknown>;
+    if (cData.uid !== uid && mData.authorUid !== uid) {
+      throw new HttpsError('permission-denied', 'Sem permissão para excluir este comentário.');
+    }
+    const prevCount = Number(mData.commentCount || 0);
+    const nextCount = Math.max(0, prevCount - 1);
+    tx.delete(commentRef);
+    if (modSnap.exists) {
+      tx.update(modRef, { commentCount: nextCount });
+    }
+    return nextCount;
+  });
+
+  return { ok: true, commentCount };
 }
