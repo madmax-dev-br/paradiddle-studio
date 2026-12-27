@@ -6,6 +6,7 @@ import {
   Drum,
   FileMusic,
   Globe,
+  GraduationCap,
   HardDriveDownload,
   History,
   Loader2,
@@ -13,12 +14,14 @@ import {
   LogIn,
   LogOut,
   Mic,
+  Package,
   PanelLeftClose,
   PanelLeftOpen,
   Pause,
   Play,
   RotateCcw,
   Square,
+  Swords,
   Upload,
   UserCircle2,
   X,
@@ -58,6 +61,7 @@ import {
   downloadCommunitySongZip,
   loadCommunitySongFull,
 } from './firebase/communityService';
+import { CommunityModMeta, OFFICIAL_STUDIO_MODS, triggerModBrowserDownload } from './firebase/modsService';
 import { DrumStage3D, DrumStage3DHandle } from './components/DrumStage3D';
 import { TimelineEditor } from './components/TimelineEditor';
 import { DrumSheetMusic } from './components/DrumSheetMusic';
@@ -70,38 +74,62 @@ import { PublishModal } from './components/PublishModal';
 import { CommunityView } from './components/CommunityView';
 import { MySongsView } from './components/MySongsView';
 import { SongPageView } from './components/SongPageView';
-import { QuestAppLaunchModal } from './components/QuestAppLaunchModal';
+import { QuestAppLaunchModal, QuestLaunchTarget } from './components/QuestAppLaunchModal';
 import { DesktopAppView } from './components/DesktopAppView';
 import { McpView } from './components/McpView';
+import { ModsView } from './components/ModsView';
+import { AcademyView } from './components/AcademyView';
+import { MultiplayerView } from './components/MultiplayerView';
 
-type AppRoute = 'community' | 'profile' | 'studio' | 'desktop' | 'mcp';
+type AppRoute = 'community' | 'profile' | 'studio' | 'academy' | 'mods' | 'multiplayer' | 'desktop' | 'mcp';
 
-function parseHashRoute(): { route: AppRoute; songId: string | null; communitySongId: string | null } {
+function parseHashRoute(): {
+  route: AppRoute;
+  songId: string | null;
+  communitySongId: string | null;
+  roomCode: string | null;
+} {
   const raw = window.location.hash.replace(/^#\/?/, '').trim();
   if (!raw || raw === 'community' || raw === 'comunidade') {
-    return { route: 'community', songId: null, communitySongId: null };
+    return { route: 'community', songId: null, communitySongId: null, roomCode: null };
   }
   if (raw.startsWith('song/') || raw.startsWith('community/')) {
     const id = decodeURIComponent(raw.slice(raw.indexOf('/') + 1).split('?')[0]);
-    return { route: 'community', songId: null, communitySongId: id || null };
+    return { route: 'community', songId: null, communitySongId: id || null, roomCode: null };
+  }
+  if (raw === 'academy' || raw === 'academia' || raw === 'curso' || raw === 'course') {
+    return { route: 'academy', songId: null, communitySongId: null, roomCode: null };
+  }
+  if (raw === 'mods' || raw === 'mod') {
+    return { route: 'mods', songId: null, communitySongId: null, roomCode: null };
+  }
+  if (raw === 'multiplayer' || raw === 'salas' || raw === 'mp') {
+    return { route: 'multiplayer', songId: null, communitySongId: null, roomCode: null };
+  }
+  if (raw.startsWith('multiplayer/') || raw.startsWith('salas/')) {
+    const code = decodeURIComponent(raw.slice(raw.indexOf('/') + 1).split('?')[0])
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 6);
+    return { route: 'multiplayer', songId: null, communitySongId: null, roomCode: code || null };
   }
   if (raw === 'profile' || raw === 'perfil' || raw === 'my-songs' || raw === 'minhas-musicas') {
-    return { route: 'profile', songId: null, communitySongId: null };
+    return { route: 'profile', songId: null, communitySongId: null, roomCode: null };
   }
   if (raw === 'desktop' || raw === 'quest' || raw === 'app' || raw === 'install' || raw === 'instalar') {
-    return { route: 'desktop', songId: null, communitySongId: null };
+    return { route: 'desktop', songId: null, communitySongId: null, roomCode: null };
   }
   if (raw === 'mcp' || raw === 'api' || raw === 'api-keys') {
-    return { route: 'mcp', songId: null, communitySongId: null };
+    return { route: 'mcp', songId: null, communitySongId: null, roomCode: null };
   }
   if (raw.startsWith('studio/')) {
     const id = decodeURIComponent(raw.slice('studio/'.length).split('?')[0]);
-    return { route: 'studio', songId: id || null, communitySongId: null };
+    return { route: 'studio', songId: id || null, communitySongId: null, roomCode: null };
   }
   if (raw === 'studio') {
-    return { route: 'studio', songId: null, communitySongId: null };
+    return { route: 'studio', songId: null, communitySongId: null, roomCode: null };
   }
-  return { route: 'community', songId: null, communitySongId: null };
+  return { route: 'community', songId: null, communitySongId: null, roomCode: null };
 }
 
 const INITIAL_SCORE: PlayScoreState = {
@@ -121,6 +149,7 @@ export default function App() {
   const [selectedSongPageId, setSelectedSongPageId] = useState<string | null>(initialParsed.communitySongId);
   const [selectedSongPageMeta, setSelectedSongPageMeta] = useState<CommunitySongMeta | null>(null);
   const [selectedSongPageTab, setSelectedSongPageTab] = useState<'comments' | 'versions'>('comments');
+  const [initialRoomCode, setInitialRoomCode] = useState<string | null>(initialParsed.roomCode);
   const [loadingRemoteSong, setLoadingRemoteSong] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
@@ -134,7 +163,7 @@ export default function App() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingSong, setEditingSong] = useState<CommunitySongMeta | null>(null);
   const [editIncludesChart, setEditIncludesChart] = useState(true);
-  const [questMissingSong, setQuestMissingSong] = useState<CommunitySongMeta | null>(null);
+  const [questMissingTarget, setQuestMissingTarget] = useState<QuestLaunchTarget | null>(null);
   const [communityRefreshToken, setCommunityRefreshToken] = useState(0);
   const questLaunchCleanupRef = useRef<(() => void) | null>(null);
 
@@ -254,6 +283,7 @@ export default function App() {
       const parsed = parseHashRoute();
       setRoute(parsed.route);
       setSelectedSongPageId(parsed.communitySongId);
+      setInitialRoomCode(parsed.roomCode);
       if (!parsed.communitySongId) {
         setSelectedSongPageMeta(null);
       }
@@ -941,9 +971,9 @@ export default function App() {
    * If the browser window never loses focus / hides within ~1.4s (meaning no protocol handler
    * is installed on the OS), opens QuestAppLaunchModal explaining the app with download links.
    */
-  const handleSendToQuestApp = useCallback((song: CommunitySongMeta) => {
+  const handleLaunchQuestProtocol = useCallback((target: QuestLaunchTarget) => {
     questLaunchCleanupRef.current?.();
-    setQuestMissingSong(null);
+    setQuestMissingTarget(null);
 
     let appOpened = false;
     let blurredAt = 0;
@@ -989,13 +1019,18 @@ export default function App() {
     const fallbackTimer = window.setTimeout(() => {
       cleanup();
       if (!appOpened && document.visibilityState === 'visible') {
-        setQuestMissingSong(song);
+        setQuestMissingTarget(target);
       }
     }, 1400);
 
     questLaunchCleanupRef.current = cleanup;
 
-    const protocolUrl = `paradiddle-studio://install?songId=${encodeURIComponent(song.id)}`;
+    const protocolUrl =
+      target.kind === 'song'
+        ? `paradiddle-studio://install?songId=${encodeURIComponent(target.song.id)}`
+        : target.kind === 'mod'
+          ? `paradiddle-studio://install-mod?modId=${encodeURIComponent(target.mod.id)}`
+          : `paradiddle-studio://sync-room?roomCode=${encodeURIComponent(target.roomCode)}`;
     const link = document.createElement('a');
     link.href = protocolUrl;
     link.style.display = 'none';
@@ -1003,6 +1038,22 @@ export default function App() {
     link.click();
     link.remove();
   }, []);
+
+  const handleSendToQuestApp = useCallback(
+    (song: CommunitySongMeta) => handleLaunchQuestProtocol({ kind: 'song', song }),
+    [handleLaunchQuestProtocol],
+  );
+
+  const handleInstallModInQuestApp = useCallback(
+    (mod: CommunityModMeta) => handleLaunchQuestProtocol({ kind: 'mod', mod }),
+    [handleLaunchQuestProtocol],
+  );
+
+  const handleSyncRoomToQuestApp = useCallback(
+    (roomCode: string, roomName: string) =>
+      handleLaunchQuestProtocol({ kind: 'room', roomCode, roomName }),
+    [handleLaunchQuestProtocol],
+  );
 
   useEffect(() => {
     return () => {
@@ -1239,6 +1290,9 @@ export default function App() {
               [
                 ['community', 'Comunidade', Compass],
                 ['studio', 'Studio 3D', Drum],
+                ['academy', 'Academia', GraduationCap],
+                ['mods', 'Mods', Package],
+                ['multiplayer', 'Multiplayer', Swords],
                 ['desktop', 'Instalar no Quest', HardDriveDownload],
                 ['mcp', 'MCP / API', Cpu],
                 ['profile', 'Meu Perfil', UserCircle2],
@@ -1406,7 +1460,47 @@ export default function App() {
         />
       )}
 
-      {/* ROUTE 2: DESKTOP QUEST 3 APP DOWNLOAD & GUIDE */}
+      {/* ROUTE 1C: ACADEMY / 8-WEEK DRUM & SHEET MUSIC COURSE */}
+      {route === 'academy' && (
+        <AcademyView
+          user={user}
+          onRequireAuth={handleOpenAuthPrompt}
+          onInstallCourseVrMod={() => {
+            const bundle = OFFICIAL_STUDIO_MODS.find((m) => m.id === 'official_course_vr_bundle');
+            if (bundle) handleInstallModInQuestApp(bundle);
+          }}
+          onOpenLessonInStudio={(proj) => handleProjectLoaded(proj, undefined, undefined, null)}
+        />
+      )}
+
+      {/* ROUTE 2: MODS CATALOG & INSTALLER */}
+      {route === 'mods' && (
+        <ModsView
+          user={user}
+          onRequireAuth={handleOpenAuthPrompt}
+          onInstallModInQuestApp={handleInstallModInQuestApp}
+          onOpenAcademy={() => navigate('academy')}
+        />
+      )}
+
+      {/* ROUTE 2A: MULTIPLAYER LIVE ROOMS + QUEST ROOM SYNC */}
+      {route === 'multiplayer' && (
+        <MultiplayerView
+          user={user}
+          initialRoomCode={initialRoomCode}
+          onRequireAuth={handleOpenAuthPrompt}
+          onSyncRoomToQuestApp={handleSyncRoomToQuestApp}
+          onRoomCodeChange={(code) => {
+            if (code) {
+              window.history.replaceState(null, '', `#/multiplayer/${encodeURIComponent(code)}`);
+            } else if (route === 'multiplayer') {
+              window.history.replaceState(null, '', '#/multiplayer');
+            }
+          }}
+        />
+      )}
+
+      {/* ROUTE 2B: DESKTOP QUEST 3 APP DOWNLOAD & GUIDE */}
       {route === 'desktop' && <DesktopAppView />}
 
       {/* ROUTE 2B: MCP SERVER & API KEYS (LOGGED-IN ONLY) */}
@@ -1833,21 +1927,25 @@ export default function App() {
       />
 
       <QuestAppLaunchModal
-        song={questMissingSong}
-        onClose={() => setQuestMissingSong(null)}
-        onRetryOpen={(song) => handleSendToQuestApp(song)}
+        target={questMissingTarget}
+        onClose={() => setQuestMissingTarget(null)}
+        onRetryOpen={(target) => handleLaunchQuestProtocol(target)}
         onGoToDesktopPage={() => {
           navigate('desktop');
         }}
-        onDownloadZip={(song) => {
-          void downloadCommunitySongZip(song).then((res) => {
-            if (res) {
-              setSelectedSongPageMeta((prev) =>
-                prev && prev.id === song.id ? { ...prev, downloads: res.downloads } : prev,
-              );
-              setCommunityRefreshToken((n) => n + 1);
-            }
-          });
+        onDownloadFallback={(target) => {
+          if (target.kind === 'song') {
+            void downloadCommunitySongZip(target.song).then((res) => {
+              if (res) {
+                setSelectedSongPageMeta((prev) =>
+                  prev && prev.id === target.song.id ? { ...prev, downloads: res.downloads } : prev,
+                );
+                setCommunityRefreshToken((n) => n + 1);
+              }
+            });
+          } else if (target.kind === 'mod') {
+            void triggerModBrowserDownload(target.mod);
+          }
         }}
       />
 

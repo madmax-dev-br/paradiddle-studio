@@ -5,7 +5,10 @@ use std::process::Command;
 
 use directories::{BaseDirs, ProjectDirs, UserDirs};
 
-use crate::models::{QuestDevice, QuestStatus, UsbState, QUEST_REMOTE_SONGS};
+use crate::models::{
+    InstalledModEntry, QuestDevice, QuestStatus, UsbState, QUEST_REMOTE_LAYOUTS, QUEST_REMOTE_MODS,
+    QUEST_REMOTE_PDFS, QUEST_REMOTE_SONGS,
+};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -349,18 +352,170 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
 }
 
 pub fn install_folder_to_pcvr(local_folder: &Path, folder_name: &str) -> Result<String, String> {
+    install_folder_to_pcvr_subdir(local_folder, "Songs", folder_name)
+}
+
+fn pcvr_base_dir(subdir: &str) -> Result<PathBuf, String> {
     let docs_dir = UserDirs::new()
         .and_then(|u| u.document_dir().map(|p| p.to_path_buf()))
         .or_else(|| BaseDirs::new().map(|b| b.home_dir().join("Documents")))
         .ok_or_else(|| "Não foi possível localizar a pasta Documentos.".to_string())?;
 
-    let base_dir = docs_dir.join("Paradiddle").join("Songs");
+    let base_dir = docs_dir.join("Paradiddle").join(subdir);
     fs::create_dir_all(&base_dir).map_err(|e| format!("Erro ao criar pasta PCVR: {e}"))?;
+    Ok(base_dir)
+}
 
+pub fn install_folder_to_pcvr_subdir(
+    local_folder: &Path,
+    subdir: &str,
+    folder_name: &str,
+) -> Result<String, String> {
+    let base_dir = pcvr_base_dir(subdir)?;
     let dest = base_dir.join(folder_name);
     let _ = fs::remove_dir_all(&dest);
     copy_dir_recursive(local_folder, &dest)
-        .map_err(|e| format!("Erro ao copiar arquivos para PCVR: {e}"))?;
-
+        .map_err(|e| format!("Erro ao copiar pasta para PCVR: {e}"))?;
     Ok(dest.to_string_lossy().to_string())
+}
+
+pub fn install_file_to_pcvr_subdir(
+    local_file: &Path,
+    subdir: &str,
+    file_name: &str,
+) -> Result<String, String> {
+    let base_dir = pcvr_base_dir(subdir)?;
+    let dest = base_dir.join(file_name);
+    fs::copy(local_file, &dest).map_err(|e| format!("Erro ao copiar arquivo para PCVR: {e}"))?;
+    Ok(dest.to_string_lossy().to_string())
+}
+
+pub fn push_folder_to_quest_subdir<F: Fn(&str)>(
+    local_folder: &Path,
+    remote_parent: &str,
+    folder_name: &str,
+    on_log: F,
+) -> Result<String, String> {
+    let info = detect_quest_status();
+    if info.state == UsbState::Unauthorized {
+        return Err(
+            "Coloque o Meta Quest 2 / 3 e aceite a mensagem 'Permitir depuração USB' no visor."
+                .to_string(),
+        );
+    }
+    let (Some(adb), Some(dev)) = (info.adb_path, info.active_device) else {
+        return Err(
+            "Nenhum Meta Quest 2 / 3 conectado via USB. Plugue o headset com Modo Desenvolvedor ativado (ou troque o destino para PCVR)."
+                .to_string(),
+        );
+    };
+    if info.state != UsbState::Connected {
+        return Err("Nenhum Meta Quest 2 / 3 autorizado conectado via USB.".to_string());
+    }
+
+    let remote_target = format!("{remote_parent}/{folder_name}");
+    on_log(&format!("Preparando {remote_target} no headset..."));
+    run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_parent])?;
+    let quoted = shell_quote(&remote_target);
+    let _ = run_adb(&adb, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted]);
+
+    on_log(&format!("Enviando {folder_name} via USB para o Meta Quest..."));
+    let local_str = local_folder.to_string_lossy();
+    run_adb(&adb, &["-s", &dev.serial, "push", &local_str, remote_parent])?;
+    Ok(remote_target)
+}
+
+pub fn push_file_to_quest_subdir<F: Fn(&str)>(
+    local_file: &Path,
+    remote_parent: &str,
+    remote_file_name: &str,
+    on_log: F,
+) -> Result<String, String> {
+    let info = detect_quest_status();
+    if info.state == UsbState::Unauthorized {
+        return Err(
+            "Coloque o Meta Quest 2 / 3 e aceite a mensagem 'Permitir depuração USB' no visor."
+                .to_string(),
+        );
+    }
+    let (Some(adb), Some(dev)) = (info.adb_path, info.active_device) else {
+        return Err(
+            "Nenhum Meta Quest 2 / 3 conectado via USB. Plugue o headset com Modo Desenvolvedor ativado (ou troque o destino para PCVR)."
+                .to_string(),
+        );
+    };
+    if info.state != UsbState::Connected {
+        return Err("Nenhum Meta Quest 2 / 3 autorizado conectado via USB.".to_string());
+    }
+
+    let remote_target = format!("{remote_parent}/{remote_file_name}");
+    on_log(&format!("Enviando {remote_file_name} para {remote_parent}..."));
+    run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_parent])?;
+    let local_str = local_file.to_string_lossy();
+    run_adb(&adb, &["-s", &dev.serial, "push", &local_str, &remote_target])?;
+    Ok(remote_target)
+}
+
+pub fn list_quest_installed_mods() -> Result<(bool, Vec<InstalledModEntry>), String> {
+    let info = detect_quest_status();
+    let (Some(adb), Some(dev)) = (info.adb_path, info.active_device) else {
+        return Ok((false, Vec::new()));
+    };
+    if info.state != UsbState::Connected {
+        return Ok((false, Vec::new()));
+    }
+
+    let mut entries: Vec<InstalledModEntry> = Vec::new();
+    let roots = [
+        ("Mod (.pak)", "Mods", QUEST_REMOTE_MODS),
+        ("Layout de Kit", "DrumLayouts", QUEST_REMOTE_LAYOUTS),
+        ("Partitura PDF", "PDFs", QUEST_REMOTE_PDFS),
+    ];
+
+    for (cat_label, subdir, remote_root) in roots {
+        let _ = run_adb(&adb, &["-s", &dev.serial, "shell", "mkdir", "-p", remote_root]);
+        if let Ok(stdout) = run_adb(&adb, &["-s", &dev.serial, "shell", "ls", "-1", remote_root]) {
+            let mut names: Vec<String> = stdout
+                .lines()
+                .map(str::trim)
+                .filter(|s| !s.is_empty() && !s.starts_with('.'))
+                .map(str::to_string)
+                .collect();
+            names.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+            for name in names {
+                entries.push(InstalledModEntry {
+                    category_label: cat_label.to_string(),
+                    remote_subdir: subdir.to_string(),
+                    remote_path: format!("{remote_root}/{name}"),
+                    name,
+                });
+            }
+        }
+    }
+
+    Ok((true, entries))
+}
+
+pub fn delete_quest_mod_entry(remote_subdir: &str, entry_name: &str) -> Result<(), String> {
+    let remote_root = match remote_subdir {
+        "Mods" => QUEST_REMOTE_MODS,
+        "DrumLayouts" => QUEST_REMOTE_LAYOUTS,
+        "PDFs" => QUEST_REMOTE_PDFS,
+        _ => return Err("Diretório de mod inválido.".to_string()),
+    };
+    if entry_name.is_empty() || entry_name.contains("..") || entry_name.contains('/') {
+        return Err("Nome do item inválido.".to_string());
+    }
+    let info = detect_quest_status();
+    let (Some(adb), Some(dev)) = (info.adb_path, info.active_device) else {
+        return Err("Meta Quest 2 / 3 não conectado via USB.".to_string());
+    };
+    if info.state != UsbState::Connected {
+        return Err("Meta Quest 2 / 3 não conectado via USB.".to_string());
+    }
+
+    let remote_target = format!("{remote_root}/{entry_name}");
+    let quoted = shell_quote(&remote_target);
+    run_adb(&adb, &["-s", &dev.serial, "shell", "rm", "-rf", &quoted])?;
+    Ok(())
 }

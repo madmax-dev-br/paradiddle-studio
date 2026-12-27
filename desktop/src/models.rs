@@ -3,12 +3,23 @@ use std::path::PathBuf;
 pub const STUDIO_WEB_URL: &str = "https://madmax-dev-br.github.io/paradiddle-studio/";
 pub const FIREBASE_PROJECT: &str = "paradiddle-studio";
 pub const QUEST_REMOTE_SONGS: &str = "/sdcard/Paradiddle/Songs";
+pub const QUEST_REMOTE_MODS: &str = "/sdcard/Paradiddle/Mods";
+pub const QUEST_REMOTE_LAYOUTS: &str = "/sdcard/Paradiddle/DrumLayouts";
+pub const QUEST_REMOTE_PDFS: &str = "/sdcard/Paradiddle/PDFs";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppTab {
     Community,
+    Mods,
     LocalDrop,
     Installed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DeepLinkAction {
+    InstallSong(String),
+    InstallMod(String),
+    SyncRoom(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +32,7 @@ impl TargetMode {
     pub fn label(self) -> &'static str {
         match self {
             TargetMode::Quest => "Meta Quest 2 / 3 / 3S (USB)",
-            TargetMode::Pcvr => "PCVR (Documents/Paradiddle/Songs)",
+            TargetMode::Pcvr => "PCVR (Documents/Paradiddle)",
         }
     }
 }
@@ -100,6 +111,79 @@ pub struct CommunitySong {
     pub media: SongMedia,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModCategory {
+    CoursePack,
+    PakEnv,
+    PakDrum,
+    PakSticks,
+    DrumLayout,
+    PdfPack,
+}
+
+impl ModCategory {
+    pub fn from_str_id(s: &str) -> Self {
+        match s {
+            "course_pack" => ModCategory::CoursePack,
+            "pak_env" => ModCategory::PakEnv,
+            "pak_drum" => ModCategory::PakDrum,
+            "pak_sticks" => ModCategory::PakSticks,
+            "drum_layout" => ModCategory::DrumLayout,
+            "pdf_pack" => ModCategory::PdfPack,
+            _ => ModCategory::PakEnv,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            ModCategory::CoursePack => "Curso VR",
+            ModCategory::PakEnv => "Ambiente (.pak)",
+            ModCategory::PakDrum => "Bateria (.pak)",
+            ModCategory::PakSticks => "Baquetas / Skin",
+            ModCategory::DrumLayout => "Layout de Kit",
+            ModCategory::PdfPack => "Partituras PDF",
+        }
+    }
+
+    pub fn target_folder_hint(self) -> &'static str {
+        match self {
+            ModCategory::CoursePack => "Songs/ + PDFs/",
+            ModCategory::PakEnv | ModCategory::PakDrum | ModCategory::PakSticks => "Mods/",
+            ModCategory::DrumLayout => "DrumLayouts/",
+            ModCategory::PdfPack => "PDFs/",
+        }
+    }
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Clone)]
+pub struct CommunityMod {
+    pub id: String,
+    pub title: String,
+    pub summary: String,
+    pub description: String,
+    pub category: ModCategory,
+    pub version: String,
+    pub author_name: String,
+    pub platforms: Vec<String>,
+    pub cover_data_url: String,
+    pub file_url: Option<String>,
+    pub file_name: String,
+    pub file_size: u64,
+    pub downloads: u64,
+    pub rating_avg: f64,
+    pub rating_count: u64,
+    pub is_official: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct InstalledModEntry {
+    pub category_label: String,
+    pub remote_subdir: String,
+    pub name: String,
+    pub remote_path: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct CompactEvent {
     pub t: f64,
@@ -146,18 +230,32 @@ pub struct LogBanner {
 pub enum WorkerEvent {
     UsbStatus(QuestStatus),
     CommunityLoaded(Result<Vec<CommunitySong>, String>),
+    ModsLoaded(Result<Vec<CommunityMod>, String>),
     CoverDecoded {
         song_id: String,
         width: usize,
         height: usize,
         rgba: Vec<u8>,
     },
+    ModCoverDecoded {
+        mod_id: String,
+        width: usize,
+        height: usize,
+        rgba: Vec<u8>,
+    },
     InstalledSongsLoaded(Result<(bool, Vec<String>), String>),
+    InstalledModsLoaded(Result<(bool, Vec<InstalledModEntry>), String>),
     StatusLog(LogKind, String),
     InstallFinished {
         song_id: Option<String>,
         result: Result<String, String>,
     },
+    ModInstallFinished {
+        mod_id: Option<String>,
+        result: Result<String, String>,
+    },
+    RoomSyncFinished(Result<String, String>),
     AdbInstallFinished(Result<(), String>),
     SongDeleted(Result<String, String>),
+    ModDeleted(Result<String, String>),
 }

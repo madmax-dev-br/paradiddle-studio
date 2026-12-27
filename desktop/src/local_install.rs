@@ -39,6 +39,47 @@ pub fn install_local_path<F: Fn(&str)>(
         return Err("Arquivo ou pasta não encontrado.".to_string());
     }
 
+    // Direct Mod files (.pak, .pdf, .json) or structured Mod/Course ZIPs automatically route to the Mod Installer!
+    if input_path.is_file() {
+        let lower_ext = input_path
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let is_mod_zip = if lower_ext == "zip" {
+            fs::File::open(input_path)
+                .ok()
+                .and_then(|f| zip::ZipArchive::new(f).ok())
+                .map(|mut z| {
+                    for i in 0..z.len().min(60) {
+                        if let Ok(entry) = z.by_index(i) {
+                            let n = entry.name().to_lowercase();
+                            if n.ends_with(".pak")
+                                || n.starts_with("songs/")
+                                || n.contains("/songs/")
+                                || n.starts_with("mods/")
+                                || n.starts_with("pdfs/")
+                                || n.starts_with("drumlayouts/")
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                    false
+                })
+                .unwrap_or(false)
+        } else {
+            false
+        };
+        if matches!(lower_ext.as_str(), "pak" | "pdf" | "json") || is_mod_zip {
+            let msg = crate::mods::install_local_mod_path(input_path, None, target_mode, &on_log)?;
+            let fname = input_path
+                .file_name()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_else(|| "Mod".to_string());
+            return Ok((fname, msg));
+        }
+    }
+
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis())

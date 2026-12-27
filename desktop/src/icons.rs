@@ -31,6 +31,8 @@ pub enum Icon {
     Check,
     Alert,
     Folder,
+    Package,
+    Users,
 }
 
 /// Draws a crisp Lucide-inspired vector icon centered inside `rect`.
@@ -200,6 +202,29 @@ pub fn paint_icon(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color3
                 p(3.5, 18.5),
             ];
             painter.add(egui::Shape::closed_line(pts, stroke));
+        }
+        Icon::Package => {
+            let pts = vec![
+                p(12.0, 3.0),
+                p(20.0, 7.5),
+                p(20.0, 16.5),
+                p(12.0, 21.0),
+                p(4.0, 16.5),
+                p(4.0, 7.5),
+            ];
+            painter.add(egui::Shape::closed_line(pts, stroke));
+            painter.line_segment([p(4.0, 7.5), p(12.0, 12.0)], stroke);
+            painter.line_segment([p(20.0, 7.5), p(12.0, 12.0)], stroke);
+            painter.line_segment([p(12.0, 12.0), p(12.0, 21.0)], stroke);
+        }
+        Icon::Users => {
+            painter.circle_stroke(p(9.0, 8.0), 3.3 * u, stroke);
+            painter.line_segment([p(3.5, 19.0), p(5.0, 15.2)], stroke);
+            painter.line_segment([p(5.0, 15.2), p(13.0, 15.2)], stroke);
+            painter.line_segment([p(13.0, 15.2), p(14.5, 19.0)], stroke);
+            painter.circle_stroke(p(16.2, 8.8), 2.5 * u, stroke);
+            painter.line_segment([p(15.2, 15.0), p(19.0, 15.0)], stroke);
+            painter.line_segment([p(19.0, 15.0), p(20.5, 19.0)], stroke);
         }
     }
 }

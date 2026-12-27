@@ -63,6 +63,22 @@ service firebase.storage {
         request.time < song.data.mediaUploadUntil;
     }
 
+    function hasActiveModUploadTicket(modId) {
+      let modDoc = firestore.get(/databases/(default)/documents/mods/$(modId));
+      return request.auth != null &&
+        modDoc != null &&
+        modDoc.data.authorUid == request.auth.uid &&
+        'modUploadUntil' in modDoc.data &&
+        modDoc.data.modUploadUntil is timestamp &&
+        request.time < modDoc.data.modUploadUntil;
+    }
+
+    function isValidModFile(fileName) {
+      return fileName.matches('^[A-Za-z0-9._-]{1,96}\\.(pak|zip|json|rlrr|pdf)$') &&
+        request.resource.size > 0 &&
+        request.resource.size <= 80 * 1024 * 1024;
+    }
+
     match /songs/{songId}/{fileName} {
       // Public read for Studio 3D audio playback, ZIP downloads, and Quest 3 USB sync
       allow read: if true;
@@ -76,6 +92,19 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    match /mods/{modId}/{fileName} {
+      // Public read for web downloads and Rust Quest 2/3/3S mod installer
+      allow read: if true;
+
+      // Create-only within rate-limited publishMod Cloud Function's 15-minute ticket window (max 80 MB)
+      allow create: if resource == null &&
+        hasActiveModUploadTicket(modId) &&
+        isValidModFile(fileName);
+
+      // Updates and client deletes denied — managed atomically via Cloud Functions Admin SDK
+      allow update, delete: if false;
+    }
+
     // Public profile avatars written EXCLUSIVELY by the moderated updateUserProfile Cloud Function (Admin SDK)
     match /avatars/{fileName} {
       allow read: if true;
@@ -84,6 +113,12 @@ service firebase.storage {
 
     // Public read-only AI ONNX models (e.g. htdemucs_ft_drums_fp16.onnx) hosted for in-browser WebGPU inference
     match /models/{fileName} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Public read-only Drum Academy audio lessons (ElevenLabs) and downloadable VR lesson bundles
+    match /course/{allPaths=**} {
       allow read: if true;
       allow write: if false;
     }

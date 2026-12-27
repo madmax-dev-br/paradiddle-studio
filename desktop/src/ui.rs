@@ -11,14 +11,19 @@ use eframe::egui::{
     TextureOptions, Vec2,
 };
 
-use crate::adb::{delete_quest_song, detect_quest_status, download_official_adb, list_quest_songs};
+use crate::adb::{
+    delete_quest_mod_entry, delete_quest_song, detect_quest_status, download_official_adb,
+    list_quest_installed_mods, list_quest_songs,
+};
 use crate::firestore::{decode_cover_rgba, fetch_community_songs, install_community_song};
 use crate::icons::{paint_brand_mark, paint_icon, rgba, Icon};
 use crate::local_install::install_local_path;
 use crate::models::{
-    AppTab, CommunitySong, LogBanner, LogKind, QuestStatus, TargetMode, UsbState, WorkerEvent,
-    QUEST_REMOTE_SONGS, STUDIO_WEB_URL,
+    AppTab, CommunityMod, CommunitySong, DeepLinkAction, InstalledModEntry, LogBanner, LogKind,
+    ModCategory, QuestStatus, TargetMode, UsbState, WorkerEvent, QUEST_REMOTE_SONGS,
+    STUDIO_WEB_URL,
 };
+use crate::mods::{fetch_all_mods, install_local_mod_path, install_mod_by_id, sync_room_by_code};
 
 // Embedded Official Website Fonts (Inter + JetBrains Mono, SIL OFL)
 const INTER_REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-400.ttf");
@@ -66,6 +71,12 @@ const GENRE_FILTERS: &[&str] = &[
     "Jazz",
     "Eletrônica",
 ];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum InstalledSubTab {
+    Songs,
+    Mods,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SortMode {
@@ -137,11 +148,24 @@ pub struct QuestSyncApp {
     cover_textures: HashMap<String, TextureHandle>,
     installing_song_ids: HashSet<String>,
 
+    mods_list: Vec<CommunityMod>,
+    mods_loading: bool,
+    mods_error: Option<String>,
+    mods_search: String,
+    mods_category: Option<ModCategory>,
+    mod_cover_textures: HashMap<String, TextureHandle>,
+    installing_mod_ids: HashSet<String>,
+    room_code_input: String,
+    room_sync_busy: bool,
+
+    installed_subtab: InstalledSubTab,
     installed_songs: Vec<String>,
+    installed_mods: Vec<InstalledModEntry>,
     installed_connected: bool,
     installed_loading: bool,
     installed_error: Option<String>,
     confirm_delete_folder: Option<String>,
+    confirm_delete_mod: Option<(String, String)>,
 
     adb_installing: bool,
     local_busy: bool,
@@ -155,7 +179,7 @@ pub struct QuestSyncApp {
 }
 
 impl QuestSyncApp {
-    pub fn new(cc: &eframe::CreationContext<'_>, initial_deeplink_song_id: Option<String>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, initial_deeplink: Option<DeepLinkAction>) -> Self {
         setup_studio_fonts(&cc.egui_ctx);
         apply_matte_studio_style(&cc.egui_ctx);
 
@@ -174,11 +198,23 @@ impl QuestSyncApp {
             community_error: None,
             cover_textures: HashMap::new(),
             installing_song_ids: HashSet::new(),
+            mods_list: Vec::new(),
+            mods_loading: false,
+            mods_error: None,
+            mods_search: String::new(),
+            mods_category: None,
+            mod_cover_textures: HashMap::new(),
+            installing_mod_ids: HashSet::new(),
+            room_code_input: String::new(),
+            room_sync_busy: false,
+            installed_subtab: InstalledSubTab::Songs,
             installed_songs: Vec::new(),
+            installed_mods: Vec::new(),
             installed_connected: false,
             installed_loading: false,
             installed_error: None,
             confirm_delete_folder: None,
+            confirm_delete_mod: None,
             adb_installing: false,
             local_busy: false,
             log_banner: None,
@@ -190,13 +226,41 @@ impl QuestSyncApp {
 
         app.trigger_usb_refresh(&cc.egui_ctx);
         app.trigger_community_refresh(&cc.egui_ctx);
+        app.trigger_mods_refresh(&cc.egui_ctx);
 
-        if let Some(song_id) = initial_deeplink_song_id {
-            app.log_banner = Some(LogBanner {
-                message: format!("Instalando música {song_id} recebida do Paradiddle Studio Web..."),
-                kind: LogKind::Info,
-            });
-            app.trigger_install_community_song(&cc.egui_ctx, song_id);
+        if let Some(action) = initial_deeplink {
+            match action {
+                DeepLinkAction::InstallSong(song_id) => {
+                    app.log_banner = Some(LogBanner {
+                        message: format!(
+                            "Instalando música {song_id} recebida do Paradiddle Studio Web..."
+                        ),
+                        kind: LogKind::Info,
+                    });
+                    app.trigger_install_community_song(&cc.egui_ctx, song_id);
+                }
+                DeepLinkAction::InstallMod(mod_id) => {
+                    app.tab = AppTab::Mods;
+                    app.log_banner = Some(LogBanner {
+                        message: format!(
+                            "Instalando mod {mod_id} recebido do Paradiddle Studio Web..."
+                        ),
+                        kind: LogKind::Info,
+                    });
+                    app.trigger_install_mod(&cc.egui_ctx, mod_id);
+                }
+                DeepLinkAction::SyncRoom(code) => {
+                    app.tab = AppTab::Mods;
+                    app.room_code_input = code.clone();
+                    app.log_banner = Some(LogBanner {
+                        message: format!(
+                            "Sincronizando sala multiplayer {code} no seu headset..."
+                        ),
+                        kind: LogKind::Info,
+                    });
+                    app.trigger_sync_room(&cc.egui_ctx, code);
+                }
+            }
         }
 
         app
@@ -261,8 +325,119 @@ impl QuestSyncApp {
         let tx = self.tx.clone();
         let ctx = ctx.clone();
         thread::spawn(move || {
-            let res = list_quest_songs();
-            let _ = tx.send(WorkerEvent::InstalledSongsLoaded(res));
+            let res_songs = list_quest_songs();
+            let _ = tx.send(WorkerEvent::InstalledSongsLoaded(res_songs));
+            let res_mods = list_quest_installed_mods();
+            let _ = tx.send(WorkerEvent::InstalledModsLoaded(res_mods));
+            ctx.request_repaint();
+        });
+    }
+
+    fn trigger_mods_refresh(&mut self, ctx: &egui::Context) {
+        if self.mods_loading {
+            return;
+        }
+        self.mods_loading = true;
+        self.mods_error = None;
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let res = fetch_all_mods();
+            let covers_to_decode: Vec<(String, String)> = match &res {
+                Ok(items) => items
+                    .iter()
+                    .filter(|m| !m.cover_data_url.is_empty())
+                    .map(|m| (m.id.clone(), m.cover_data_url.clone()))
+                    .collect(),
+                Err(_) => Vec::new(),
+            };
+            let _ = tx.send(WorkerEvent::ModsLoaded(res));
+            ctx.request_repaint();
+
+            for (mod_id, data_url) in covers_to_decode {
+                if let Some((width, height, rgba)) = decode_cover_rgba(&data_url, 320) {
+                    let _ = tx.send(WorkerEvent::ModCoverDecoded {
+                        mod_id,
+                        width,
+                        height,
+                        rgba,
+                    });
+                    ctx.request_repaint();
+                }
+            }
+        });
+    }
+
+    fn trigger_install_mod(&mut self, ctx: &egui::Context, mod_id: String) {
+        if self.installing_mod_ids.contains(&mod_id) {
+            return;
+        }
+        self.installing_mod_ids.insert(mod_id.clone());
+        let mode = self.target_mode;
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let res = install_mod_by_id(&mod_id, mode, |msg| {
+                let _ = tx.send(WorkerEvent::StatusLog(LogKind::Info, msg.to_string()));
+                ctx.request_repaint();
+            });
+            let _ = tx.send(WorkerEvent::ModInstallFinished {
+                mod_id: Some(mod_id),
+                result: res,
+            });
+            ctx.request_repaint();
+        });
+    }
+
+    fn trigger_install_local_mod(&mut self, ctx: &egui::Context, path: PathBuf) {
+        if self.local_busy {
+            return;
+        }
+        self.local_busy = true;
+        let mode = self.target_mode;
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let res = install_local_mod_path(&path, None, mode, &|msg| {
+                let _ = tx.send(WorkerEvent::StatusLog(LogKind::Info, msg.to_string()));
+                ctx.request_repaint();
+            });
+            let _ = tx.send(WorkerEvent::ModInstallFinished {
+                mod_id: None,
+                result: res,
+            });
+            ctx.request_repaint();
+        });
+    }
+
+    fn trigger_sync_room(&mut self, ctx: &egui::Context, room_code: String) {
+        if self.room_sync_busy {
+            return;
+        }
+        self.room_sync_busy = true;
+        let mode = self.target_mode;
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let res = sync_room_by_code(&room_code, mode, |msg| {
+                let _ = tx.send(WorkerEvent::StatusLog(LogKind::Info, msg.to_string()));
+                ctx.request_repaint();
+            });
+            let _ = tx.send(WorkerEvent::RoomSyncFinished(res));
+            ctx.request_repaint();
+        });
+    }
+
+    fn trigger_delete_quest_mod(&mut self, ctx: &egui::Context, subdir: String, name: String) {
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        self.log_banner = Some(LogBanner {
+            message: format!("Removendo \"{name}\" ({subdir}/) do Meta Quest..."),
+            kind: LogKind::Info,
+        });
+        thread::spawn(move || {
+            let res = delete_quest_mod_entry(&subdir, &name).map(|()| format!("{subdir}/{name}"));
+            let _ = tx.send(WorkerEvent::ModDeleted(res));
             ctx.request_repaint();
         });
     }
@@ -371,6 +546,18 @@ impl QuestSyncApp {
                         }
                     }
                 }
+                WorkerEvent::ModsLoaded(res) => {
+                    self.mods_loading = false;
+                    match res {
+                        Ok(items) => {
+                            self.mods_list = items;
+                            self.mods_error = None;
+                        }
+                        Err(e) => {
+                            self.mods_error = Some(e);
+                        }
+                    }
+                }
                 WorkerEvent::CoverDecoded {
                     song_id,
                     width,
@@ -380,6 +567,16 @@ impl QuestSyncApp {
                     let img = ColorImage::from_rgba_unmultiplied([width, height], &rgba);
                     let tex = ctx.load_texture(format!("cover_{song_id}"), img, TextureOptions::LINEAR);
                     self.cover_textures.insert(song_id, tex);
+                }
+                WorkerEvent::ModCoverDecoded {
+                    mod_id,
+                    width,
+                    height,
+                    rgba,
+                } => {
+                    let img = ColorImage::from_rgba_unmultiplied([width, height], &rgba);
+                    let tex = ctx.load_texture(format!("mod_cover_{mod_id}"), img, TextureOptions::LINEAR);
+                    self.mod_cover_textures.insert(mod_id, tex);
                 }
                 WorkerEvent::InstalledSongsLoaded(res) => {
                     self.installed_loading = false;
@@ -392,6 +589,12 @@ impl QuestSyncApp {
                         Err(e) => {
                             self.installed_error = Some(e);
                         }
+                    }
+                }
+                WorkerEvent::InstalledModsLoaded(res) => {
+                    if let Ok((connected, mods)) = res {
+                        self.installed_connected = connected;
+                        self.installed_mods = mods;
                     }
                 }
                 WorkerEvent::StatusLog(kind, message) => {
@@ -416,6 +619,50 @@ impl QuestSyncApp {
                         Err(err) => {
                             self.log_banner = Some(LogBanner {
                                 message: format!("Erro: {err}"),
+                                kind: LogKind::Error,
+                            });
+                        }
+                    }
+                }
+                WorkerEvent::ModInstallFinished { mod_id, result } => {
+                    if let Some(id) = mod_id {
+                        self.installing_mod_ids.remove(&id);
+                    } else {
+                        self.local_busy = false;
+                    }
+                    match result {
+                        Ok(msg) => {
+                            self.log_banner = Some(LogBanner {
+                                message: msg,
+                                kind: LogKind::Success,
+                            });
+                            if self.quest_status.state == UsbState::Connected {
+                                self.trigger_installed_refresh(ctx);
+                            }
+                        }
+                        Err(err) => {
+                            self.log_banner = Some(LogBanner {
+                                message: format!("Erro ao instalar mod: {err}"),
+                                kind: LogKind::Error,
+                            });
+                        }
+                    }
+                }
+                WorkerEvent::RoomSyncFinished(result) => {
+                    self.room_sync_busy = false;
+                    match result {
+                        Ok(msg) => {
+                            self.log_banner = Some(LogBanner {
+                                message: msg,
+                                kind: LogKind::Success,
+                            });
+                            if self.quest_status.state == UsbState::Connected {
+                                self.trigger_installed_refresh(ctx);
+                            }
+                        }
+                        Err(err) => {
+                            self.log_banner = Some(LogBanner {
+                                message: format!("Erro ao sincronizar sala: {err}"),
                                 kind: LogKind::Error,
                             });
                         }
@@ -452,6 +699,24 @@ impl QuestSyncApp {
                         Err(e) => {
                             self.log_banner = Some(LogBanner {
                                 message: format!("Erro ao remover: {e}"),
+                                kind: LogKind::Error,
+                            });
+                        }
+                    }
+                }
+                WorkerEvent::ModDeleted(res) => {
+                    self.confirm_delete_mod = None;
+                    match res {
+                        Ok(path) => {
+                            self.log_banner = Some(LogBanner {
+                                message: format!("Removido do Meta Quest: {path}"),
+                                kind: LogKind::Success,
+                            });
+                            self.trigger_installed_refresh(ctx);
+                        }
+                        Err(e) => {
+                            self.log_banner = Some(LogBanner {
+                                message: format!("Erro ao remover mod: {e}"),
                                 kind: LogKind::Error,
                             });
                         }
@@ -547,15 +812,17 @@ impl QuestSyncApp {
                     Frame::new().inner_margin(Margin::symmetric(8, 0)).show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 4.0;
 
-                        let installed_badge = if self.installed_connected && !self.installed_songs.is_empty() {
-                            Some(self.installed_songs.len().to_string())
+                        let total_installed = self.installed_songs.len() + self.installed_mods.len();
+                        let installed_badge = if self.installed_connected && total_installed > 0 {
+                            Some(total_installed.to_string())
                         } else {
                             None
                         };
 
-                        let items: [(AppTab, &str, Icon, Option<String>); 3] = [
+                        let items: [(AppTab, &str, Icon, Option<String>); 4] = [
                             (AppTab::Community, "Comunidade", Icon::Compass, None),
-                            (AppTab::LocalDrop, "Enviar ZIP / Pasta", Icon::Upload, None),
+                            (AppTab::Mods, "Mods & Salas", Icon::Package, None),
+                            (AppTab::LocalDrop, "Enviar Arquivo", Icon::Upload, None),
                             (AppTab::Installed, "No Meta Quest", Icon::HardDrive, installed_badge),
                         ];
 
@@ -567,6 +834,8 @@ impl QuestSyncApp {
                                 self.tab = tab_id;
                                 if tab_id == AppTab::Installed {
                                     self.trigger_installed_refresh(ctx);
+                                } else if tab_id == AppTab::Mods && self.mods_list.is_empty() {
+                                    self.trigger_mods_refresh(ctx);
                                 }
                             }
                         }
@@ -1469,7 +1738,7 @@ impl QuestSyncApp {
                         let pick_file = primary_button(if self.local_busy {
                             "Enviando..."
                         } else {
-                            "Escolher .zip / .rlrr"
+                            "Escolher Arquivo"
                         })
                         .min_size(Vec2::new(172.0, 34.0));
                         if ui
@@ -1478,7 +1747,7 @@ impl QuestSyncApp {
                             .clicked()
                         {
                             if let Some(path) = rfd::FileDialog::new()
-                                .add_filter("Paradiddle (.zip, .rlrr)", &["zip", "rlrr"])
+                                .add_filter("Paradiddle (.zip, .pak, .rlrr, .pdf, .json)", &["zip", "pak", "rlrr", "pdf", "json"])
                                 .pick_file()
                             {
                                 self.trigger_install_local(ctx, path);
@@ -1553,14 +1822,416 @@ impl QuestSyncApp {
         });
     }
 
+    fn render_mods_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, content_w: f32) {
+        let mut pick_local_mod = false;
+        self.render_editorial_header(
+            ui,
+            content_w,
+            "MODS, LAYOUTS, PDFS & SALAS MULTIPLAYER · QUEST 2 / 3 / PCVR",
+            "Mods & Sincronizador de Salas",
+            "Instale o Curso VR 8 Semanas, layouts de bateria, mods .pak e PDFs em 1 clique — ou sincronize uma sala multiplayer com o código dos seus amigos.",
+            210.0,
+            |ui| {
+                let btn = studio_icon_text_button(
+                    ui,
+                    "Instalar .pak / .pdf local",
+                    Icon::Upload,
+                    195.0,
+                    32.0,
+                    BG_SURFACE,
+                    BG_ELEVATED,
+                    BORDER_MED,
+                    TEXT_ZINC_200,
+                    TEXT_PRIMARY,
+                );
+                if !self.local_busy && btn.clicked() {
+                    pick_local_mod = true;
+                }
+            },
+        );
+
+        if pick_local_mod {
+            if let Some(path) = rfd::FileDialog::new()
+                .add_filter(
+                    "Mods Paradiddle (.pak, .zip, .pdf, .json, .rlrr)",
+                    &["pak", "zip", "pdf", "json", "rlrr"],
+                )
+                .pick_file()
+            {
+                self.trigger_install_local_mod(ctx, path);
+            }
+        }
+
+        // ---- Multiplayer Room Sync Bar ----
+        Frame::new()
+            .fill(BG_SURFACE)
+            .stroke(Stroke::new(1.0_f32, BORDER_MED))
+            .corner_radius(CornerRadius::same(11))
+            .inner_margin(Margin::symmetric(16, 13))
+            .show(ui, |ui| {
+                ui.set_width(content_w - 34.0);
+                ui.horizontal(|ui| {
+                    let (icon_r, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
+                    ui.painter().rect_filled(icon_r, CornerRadius::same(8), rgba(255, 77, 46, 30));
+                    ui.painter().rect_stroke(
+                        icon_r,
+                        CornerRadius::same(8),
+                        Stroke::new(1.0_f32, rgba(255, 77, 46, 90)),
+                        egui::StrokeKind::Inside,
+                    );
+                    paint_icon(
+                        ui.painter(),
+                        Rect::from_center_size(icon_r.center(), Vec2::splat(16.0)),
+                        Icon::Users,
+                        ACCENT_LIGHT,
+                    );
+
+                    ui.add_space(6.0);
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui.label(rt_semi("Sincronizar Sala Multiplayer no Headset", 12.5, TEXT_PRIMARY));
+                        ui.label(rt_reg(
+                            "Cole o código de 6 dígitos da sala do site para baixar e instalar automaticamente todas as músicas e mods dela.",
+                            11.0,
+                            TEXT_MUTED,
+                        ));
+                    });
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        let lbl = if self.room_sync_busy {
+                            "Sincronizando..."
+                        } else {
+                            "Sincronizar Sala"
+                        };
+                        let sync_btn = accent_button(lbl).min_size(Vec2::new(136.0, 30.0));
+                        if ui
+                            .add_enabled(!self.room_sync_busy && self.room_code_input.trim().len() >= 4, sync_btn)
+                            .on_hover_cursor(CursorIcon::PointingHand)
+                            .clicked()
+                        {
+                            let code = self.room_code_input.trim().to_uppercase();
+                            self.trigger_sync_room(ctx, code);
+                        }
+
+                        Frame::new()
+                            .fill(BG_ROOT)
+                            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                            .corner_radius(CornerRadius::same(7))
+                            .inner_margin(Margin::symmetric(10, 6))
+                            .show(ui, |ui| {
+                                ui.set_width(115.0);
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.room_code_input)
+                                        .frame(false)
+                                        .font(font_mono(12.5))
+                                        .text_color(TEXT_PRIMARY)
+                                        .hint_text(rt_mono("EX: ABC123", 11.5, TEXT_DIM))
+                                        .desired_width(105.0),
+                                );
+                            });
+                    });
+                });
+            });
+
+        ui.add_space(16.0);
+
+        // ---- Mods Search + Refresh ----
+        ui.allocate_ui_with_layout(
+            Vec2::new(content_w, 32.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
+                let search_w = (content_w - 60.0).clamp(220.0, 420.0);
+                Frame::new()
+                    .fill(BG_SURFACE)
+                    .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                    .corner_radius(CornerRadius::same(7))
+                    .inner_margin(Margin::symmetric(10, 6))
+                    .show(ui, |ui| {
+                        ui.set_width(search_w);
+                        ui.horizontal(|ui| {
+                            let (sr, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
+                            paint_icon(ui.painter(), sr, Icon::Search, TEXT_MUTED);
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.mods_search)
+                                    .frame(false)
+                                    .font(font_regular(12.0))
+                                    .text_color(TEXT_PRIMARY)
+                                    .hint_text(rt_reg(
+                                        "Buscar mods, curso VR, layouts ou PDFs...",
+                                        12.0,
+                                        TEXT_DIM,
+                                    ))
+                                    .desired_width(ui.available_width()),
+                            );
+                        });
+                    });
+
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let ref_resp = icon_square_button(
+                        ui,
+                        Icon::Refresh,
+                        30.0,
+                        BG_SURFACE,
+                        BG_ELEVATED,
+                        TEXT_SECONDARY,
+                        TEXT_PRIMARY,
+                    )
+                    .on_hover_text("Atualizar lista de mods");
+                    if ref_resp.clicked() && !self.mods_loading {
+                        self.trigger_mods_refresh(ctx);
+                    }
+                });
+            },
+        );
+
+        ui.add_space(10.0);
+
+        // ---- Category Pills ----
+        let cat_options: [(Option<ModCategory>, &str); 7] = [
+            (None, "Todos"),
+            (Some(ModCategory::CoursePack), "Curso VR"),
+            (Some(ModCategory::DrumLayout), "Layouts de Kit"),
+            (Some(ModCategory::PakEnv), "Ambientes (.pak)"),
+            (Some(ModCategory::PakDrum), "Baterias (.pak)"),
+            (Some(ModCategory::PakSticks), "Baquetas"),
+            (Some(ModCategory::PdfPack), "Partituras PDF"),
+        ];
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
+            for (cat_opt, lbl) in cat_options {
+                let active = self.mods_category == cat_opt;
+                let btn = egui::Button::new(if active {
+                    rt_semi(lbl, 11.5, BG_ROOT)
+                } else {
+                    rt_reg(lbl, 11.5, TEXT_SECONDARY)
+                })
+                .fill(if active { TEXT_PRIMARY } else { BG_SURFACE })
+                .stroke(if active {
+                    Stroke::NONE
+                } else {
+                    Stroke::new(1.0_f32, BORDER_SUBTLE)
+                })
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(0.0, 27.0));
+                if ui.add(btn).on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    self.mods_category = cat_opt;
+                }
+            }
+        });
+
+        ui.add_space(16.0);
+
+        if let Some(err) = &self.mods_error {
+            empty_state_card(ui, content_w, Icon::Alert, "Erro ao carregar mods", err);
+            return;
+        }
+
+        let q = self.mods_search.trim().to_lowercase();
+        let filtered: Vec<CommunityMod> = self
+            .mods_list
+            .iter()
+            .filter(|m| {
+                if let Some(cat) = self.mods_category {
+                    if m.category != cat {
+                        return false;
+                    }
+                }
+                if q.is_empty() {
+                    return true;
+                }
+                m.title.to_lowercase().contains(&q)
+                    || m.summary.to_lowercase().contains(&q)
+                    || m.author_name.to_lowercase().contains(&q)
+            })
+            .cloned()
+            .collect();
+
+        if filtered.is_empty() {
+            empty_state_card(
+                ui,
+                content_w,
+                Icon::Package,
+                "Nenhum mod encontrado",
+                "Tente limpar a busca ou escolher outra categoria.",
+            );
+            return;
+        }
+
+        let gap = 16.0;
+        let cols = ((content_w + gap) / 300.0).floor().clamp(1.0, 3.0) as usize;
+        let card_w = ((content_w - gap * (cols.saturating_sub(1) as f32)) / (cols as f32)).floor();
+
+        let mut mod_to_install: Option<String> = None;
+
+        for row in filtered.chunks(cols) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                for m in row {
+                    let busy = self.installing_mod_ids.contains(&m.id);
+                    if self.render_mod_card(ui, m, card_w, busy) {
+                        mod_to_install = Some(m.id.clone());
+                    }
+                }
+            });
+            ui.add_space(gap);
+        }
+
+        if let Some(id) = mod_to_install {
+            self.trigger_install_mod(ctx, id);
+        }
+    }
+
+    fn render_mod_card(
+        &self,
+        ui: &mut egui::Ui,
+        m: &CommunityMod,
+        card_w: f32,
+        is_installing: bool,
+    ) -> bool {
+        let mut clicked = false;
+        let card_id = ui.make_persistent_id(("mod_card_hover", &m.id));
+        let was_hovered = ui.ctx().data(|d| d.get_temp::<bool>(card_id).unwrap_or(false));
+        let border_col = if was_hovered { BORDER_HOVER } else { BORDER_SUBTLE };
+
+        let card_resp = Frame::new()
+            .fill(BG_SURFACE)
+            .stroke(Stroke::new(1.0_f32, border_col))
+            .corner_radius(CornerRadius::same(12))
+            .inner_margin(Margin::ZERO)
+            .show(ui, |ui| {
+                ui.set_width(card_w - 2.0);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let cover_w = card_w - 2.0;
+                    let cover_h = 112.0;
+                    let (cover_rect, _) =
+                        ui.allocate_exact_size(Vec2::new(cover_w, cover_h), Sense::hover());
+                    let top_radius = CornerRadius {
+                        nw: 11,
+                        ne: 11,
+                        sw: 0,
+                        se: 0,
+                    };
+
+                    if let Some(tex) = self.mod_cover_textures.get(&m.id) {
+                        egui::Image::from_texture(tex)
+                            .fit_to_exact_size(Vec2::new(cover_w, cover_h))
+                            .corner_radius(top_radius)
+                            .paint_at(ui, cover_rect);
+                    } else {
+                        ui.painter().rect_filled(cover_rect, top_radius, BG_ELEVATED);
+                        paint_icon(
+                            ui.painter(),
+                            Rect::from_center_size(cover_rect.center(), Vec2::splat(34.0)),
+                            Icon::Package,
+                            if m.is_official { ACCENT_LIGHT } else { TEXT_MUTED },
+                        );
+                    }
+
+                    ui.painter().line_segment(
+                        [cover_rect.left_bottom(), cover_rect.right_bottom()],
+                        Stroke::new(1.0_f32, BORDER_HAIRLINE),
+                    );
+
+                    paint_floating_badge(
+                        ui.painter(),
+                        Pos2::new(cover_rect.left() + 9.0, cover_rect.top() + 9.0),
+                        m.category.label(),
+                        font_regular(10.0),
+                        TEXT_ZINC_200,
+                        rgba(0, 0, 0, 196),
+                        rgba(255, 255, 255, 28),
+                        Align::LEFT,
+                    );
+
+                    if m.is_official {
+                        paint_floating_badge(
+                            ui.painter(),
+                            Pos2::new(cover_rect.right() - 9.0, cover_rect.top() + 9.0),
+                            "OFICIAL",
+                            font_mono(9.5),
+                            ACCENT_LIGHT,
+                            rgba(0, 0, 0, 196),
+                            rgba(255, 77, 46, 110),
+                            Align::RIGHT,
+                        );
+                    }
+
+                    Frame::new().inner_margin(Margin::same(13)).show(ui, |ui| {
+                        let inner_w = cover_w - 26.0;
+                        ui.set_width(inner_w);
+                        ui.spacing_mut().item_spacing.y = 6.0;
+
+                        ui.add(egui::Label::new(rt_semi(&m.title, 13.0, TEXT_PRIMARY)).wrap());
+                        ui.add(egui::Label::new(rt_reg(&m.summary, 11.2, TEXT_SECONDARY)).wrap());
+
+                        ui.horizontal(|ui| {
+                            ui.label(rt_mono(
+                                format!("→ {}", m.category.target_folder_hint()),
+                                10.0,
+                                EMERALD_300,
+                            ));
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                ui.label(rt_mono(format!("v{}", m.version), 10.0, TEXT_MUTED));
+                            });
+                        });
+
+                        let btn_label = if is_installing {
+                            "Instalando..."
+                        } else if self.target_mode == TargetMode::Pcvr {
+                            "Instalar no PCVR"
+                        } else {
+                            "Instalar no Quest 2 / 3"
+                        };
+
+                        let (bg_idle, bg_hov, border_btn, fg_idle, fg_hov) = if is_installing {
+                            (BG_ELEVATED, BG_ELEVATED, BORDER_SUBTLE, TEXT_MUTED, TEXT_MUTED)
+                        } else if self.quest_status.state == UsbState::Connected
+                            || self.target_mode == TargetMode::Pcvr
+                        {
+                            (ACCENT, ACCENT_HOVER, ACCENT, Color32::WHITE, Color32::WHITE)
+                        } else {
+                            (BG_ELEVATED, BG_HOVER, BORDER_MED, TEXT_ZINC_200, TEXT_PRIMARY)
+                        };
+
+                        let btn_resp = studio_icon_text_button(
+                            ui,
+                            btn_label,
+                            Icon::Usb,
+                            inner_w,
+                            31.0,
+                            bg_idle,
+                            bg_hov,
+                            border_btn,
+                            fg_idle,
+                            fg_hov,
+                        );
+                        if !is_installing && btn_resp.clicked() {
+                            clicked = true;
+                        }
+                    });
+                });
+            });
+
+        let now_hovered = card_resp.response.hovered()
+            || ui
+                .ctx()
+                .pointer_hover_pos()
+                .map_or(false, |pos| card_resp.response.rect.contains(pos));
+        ui.ctx().data_mut(|d| d.insert_temp(card_id, now_hovered));
+
+        clicked
+    }
+
     fn render_installed_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, content_w: f32) {
         let mut refresh_clicked = false;
         self.render_editorial_header(
             ui,
             content_w,
-            "ARMAZENAMENTO DO HEADSET · /SDCARD/PARADIDDLE/SONGS",
-            "Músicas no Meta Quest",
-            "Visualize e gerencie as pastas de músicas customizadas atualmente instaladas no seu Meta Quest 2 / 3 / 3S.",
+            "ARMAZENAMENTO DO HEADSET · /SDCARD/PARADIDDLE/",
+            "Conteúdo no Meta Quest",
+            "Gerencie músicas (Songs/), mods (.pak), layouts de bateria (DrumLayouts/) e partituras (PDFs/) instalados no headset.",
             150.0,
             |ui| {
                 ui.horizontal(|ui| {
@@ -1595,13 +2266,13 @@ impl QuestSyncApp {
             empty_state_card(ui, content_w, Icon::Alert, "Erro ao ler o headset", err);
             return;
         }
-        if self.installed_loading && self.installed_songs.is_empty() {
+        if self.installed_loading && self.installed_songs.is_empty() && self.installed_mods.is_empty() {
             empty_state_card(
                 ui,
                 content_w,
                 Icon::HardDrive,
-                "Lendo músicas no Meta Quest...",
-                "Consultando /sdcard/Paradiddle/Songs via ADB.",
+                "Lendo arquivos no Meta Quest...",
+                "Consultando /sdcard/Paradiddle via ADB.",
             );
             return;
         }
@@ -1615,6 +2286,138 @@ impl QuestSyncApp {
             );
             return;
         }
+
+        // Sub-tab switcher: Músicas vs Mods / Layouts / PDFs
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            for (st, label) in [
+                (
+                    InstalledSubTab::Songs,
+                    format!("Músicas ({})", self.installed_songs.len()),
+                ),
+                (
+                    InstalledSubTab::Mods,
+                    format!("Mods, Layouts & PDFs ({})", self.installed_mods.len()),
+                ),
+            ] {
+                let active = self.installed_subtab == st;
+                let btn = egui::Button::new(if active {
+                    rt_semi(&label, 11.5, BG_ROOT)
+                } else {
+                    rt_reg(&label, 11.5, TEXT_SECONDARY)
+                })
+                .fill(if active { TEXT_PRIMARY } else { BG_SURFACE })
+                .stroke(if active {
+                    Stroke::NONE
+                } else {
+                    Stroke::new(1.0_f32, BORDER_SUBTLE)
+                })
+                .corner_radius(CornerRadius::same(7))
+                .min_size(Vec2::new(0.0, 29.0));
+                if ui.add(btn).on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    self.installed_subtab = st;
+                }
+            }
+        });
+        ui.add_space(12.0);
+
+        if self.installed_subtab == InstalledSubTab::Mods {
+            if self.installed_mods.is_empty() {
+                empty_state_card(
+                    ui,
+                    content_w,
+                    Icon::Package,
+                    "Nenhum mod, layout ou PDF instalado ainda",
+                    "Instale mods ou layouts pela aba Mods & Salas ou arraste arquivos .pak/.pdf/.json para esta janela.",
+                );
+                return;
+            }
+            let mods_snapshot = self.installed_mods.clone();
+            let mut delete_mod_now: Option<(String, String)> = None;
+            for entry in mods_snapshot {
+                let is_confirming = self.confirm_delete_mod.as_ref()
+                    == Some(&(entry.remote_subdir.clone(), entry.name.clone()));
+                let stroke_col = if is_confirming {
+                    rgba(244, 63, 94, 130)
+                } else {
+                    BORDER_SUBTLE
+                };
+                Frame::new()
+                    .fill(BG_SURFACE)
+                    .stroke(Stroke::new(1.0_f32, stroke_col))
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::symmetric(14, 11))
+                    .show(ui, |ui| {
+                        ui.set_width(content_w - 30.0);
+                        ui.horizontal(|ui| {
+                            let (icon_r, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
+                            ui.painter().rect_filled(icon_r, CornerRadius::same(8), BG_ELEVATED);
+                            paint_icon(
+                                ui.painter(),
+                                Rect::from_center_size(icon_r.center(), Vec2::splat(16.0)),
+                                Icon::Package,
+                                ACCENT_LIGHT,
+                            );
+                            ui.add_space(6.0);
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.horizontal(|ui| {
+                                    ui.label(rt_semi(&entry.name, 13.0, TEXT_PRIMARY));
+                                    ui.label(rt_mono(
+                                        format!("[{}]", entry.category_label),
+                                        10.0,
+                                        SKY_300,
+                                    ));
+                                });
+                                ui.label(rt_mono(&entry.remote_path, 10.5, TEXT_MUTED));
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if is_confirming {
+                                    if ui.add(ghost_button("Cancelar")).clicked() {
+                                        self.confirm_delete_mod = None;
+                                    }
+                                    let confirm_btn = egui::Button::new(rt_semi(
+                                        "Confirmar remoção",
+                                        11.5,
+                                        Color32::WHITE,
+                                    ))
+                                    .fill(ROSE_500)
+                                    .stroke(Stroke::NONE)
+                                    .corner_radius(CornerRadius::same(6))
+                                    .min_size(Vec2::new(0.0, 28.0));
+                                    if ui.add(confirm_btn).clicked() {
+                                        delete_mod_now =
+                                            Some((entry.remote_subdir.clone(), entry.name.clone()));
+                                    }
+                                } else {
+                                    let rm = studio_icon_text_button(
+                                        ui,
+                                        "Remover",
+                                        Icon::Trash,
+                                        96.0,
+                                        28.0,
+                                        BG_ELEVATED,
+                                        rgba(244, 63, 94, 42),
+                                        BORDER_SUBTLE,
+                                        TEXT_SECONDARY,
+                                        ROSE_300,
+                                    );
+                                    if rm.clicked() {
+                                        self.confirm_delete_mod =
+                                            Some((entry.remote_subdir.clone(), entry.name.clone()));
+                                    }
+                                }
+                            });
+                        });
+                    });
+                ui.add_space(8.0);
+            }
+            if let Some((subdir, name)) = delete_mod_now {
+                self.trigger_delete_quest_mod(ctx, subdir, name);
+            }
+            return;
+        }
+
         if self.installed_songs.is_empty() {
             empty_state_card(
                 ui,
@@ -1820,6 +2623,7 @@ impl eframe::App for QuestSyncApp {
                                 self.render_log_toast(ui);
                                 match self.tab {
                                     AppTab::Community => self.render_community_tab(ui, ctx, content_w),
+                                    AppTab::Mods => self.render_mods_tab(ui, ctx, content_w),
                                     AppTab::LocalDrop => self.render_local_drop_tab(ui, ctx, content_w),
                                     AppTab::Installed => self.render_installed_tab(ui, ctx, content_w),
                                 }

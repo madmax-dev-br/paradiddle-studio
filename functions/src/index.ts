@@ -11,6 +11,21 @@ import {
 } from './apiKeys';
 import { handleMcpHttpRequest } from './mcpServer';
 import {
+  handleDeleteMod,
+  handleFinalizeModFile,
+  handlePublishMod,
+  handleRateMod,
+  handleRecordModDownload,
+} from './mods';
+import { handleSaveCourseProgress } from './course';
+import {
+  handleCreateRoom,
+  handleJoinRoom,
+  handleLeaveRoom,
+  handleSubmitRoomScore,
+  handleUpdateRoomState,
+} from './rooms';
+import {
   decodeBase64Input,
   MAX_COVER_UPLOAD_BYTES,
   normalizeAvatarImage,
@@ -1388,3 +1403,152 @@ export const mcp = onRequest(
     );
   },
 );
+
+// =========================================================================
+// MODS CATALOG & QUEST/PCVR MOD INSTALLER CALLABLES
+// =========================================================================
+
+export const publishMod = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  const ipHash = getHashedClientIp(request.rawRequest);
+  const { authorName, authorPhoto } = await resolveAuthorProfile(
+    uid,
+    request.auth?.token as Record<string, unknown> | undefined,
+  );
+  return handlePublishMod({
+    db,
+    uid,
+    ipHash,
+    authorName,
+    authorPhoto,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const finalizeModFile = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  return handleFinalizeModFile({
+    db,
+    storage: adminStorage,
+    storageBucket: STORAGE_BUCKET,
+    uid,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const deleteMod = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  return handleDeleteMod({
+    db,
+    storage: adminStorage,
+    storageBucket: STORAGE_BUCKET,
+    uid,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const recordModDownload = onCall(CALLABLE_OPTS, async (request) => {
+  const ipHash = getHashedClientIp(request.rawRequest);
+  return handleRecordModDownload({
+    db,
+    ipHash,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const rateMod = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  return handleRateMod({
+    db,
+    uid,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+// =========================================================================
+// DRUM ACADEMY COURSE PROGRESS CALLABLE
+// =========================================================================
+
+export const saveCourseProgress = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  return handleSaveCourseProgress({
+    db,
+    uid,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+// =========================================================================
+// LIVE MULTIPLAYER & QUEST SYNC ROOMS CALLABLES
+// =========================================================================
+
+export const createRoom = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  const ipHash = getHashedClientIp(request.rawRequest);
+  const { authorName, authorPhoto } = await resolveAuthorProfile(
+    uid,
+    request.auth?.token as Record<string, unknown> | undefined,
+  );
+  return handleCreateRoom({
+    db,
+    uid,
+    ipHash,
+    hostName: authorName,
+    hostPhoto: authorPhoto,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const joinRoom = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = request.auth?.uid ?? null;
+  const ipHash = getHashedClientIp(request.rawRequest);
+  let authName: string | undefined;
+  let authPhoto: string | undefined;
+  if (uid) {
+    const prof = await resolveAuthorProfile(
+      uid,
+      request.auth?.token as Record<string, unknown> | undefined,
+    );
+    authName = prof.authorName;
+    authPhoto = prof.authorPhoto;
+  }
+  return handleJoinRoom({
+    db,
+    uid,
+    ipHash,
+    authName,
+    authPhoto,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const updateRoomState = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = requireAuth(request);
+  return handleUpdateRoomState({
+    db,
+    uid,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const submitRoomScore = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = request.auth?.uid ?? null;
+  const ipHash = getHashedClientIp(request.rawRequest);
+  return handleSubmitRoomScore({
+    db,
+    uid,
+    ipHash,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});
+
+export const leaveRoom = onCall(CALLABLE_OPTS, async (request) => {
+  const uid = request.auth?.uid ?? null;
+  const ipHash = getHashedClientIp(request.rawRequest);
+  return handleLeaveRoom({
+    db,
+    uid,
+    ipHash,
+    payload: (request.data ?? {}) as Record<string, unknown>,
+  });
+});

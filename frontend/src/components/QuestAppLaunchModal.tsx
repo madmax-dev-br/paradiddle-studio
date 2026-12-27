@@ -11,15 +11,21 @@ import {
   X,
 } from 'lucide-react';
 import { CommunitySongMeta } from '../firebase/communityService';
+import { CommunityModMeta } from '../firebase/modsService';
 
 const RELEASES_URL = 'https://github.com/madmax-dev-br/paradiddle-studio/releases/latest';
 
+export type QuestLaunchTarget =
+  | { kind: 'song'; song: CommunitySongMeta }
+  | { kind: 'mod'; mod: CommunityModMeta }
+  | { kind: 'room'; roomCode: string; roomName: string };
+
 interface QuestAppLaunchModalProps {
-  song: CommunitySongMeta | null;
+  target: QuestLaunchTarget | null;
   onClose: () => void;
-  onRetryOpen: (song: CommunitySongMeta) => void;
+  onRetryOpen: (target: QuestLaunchTarget) => void;
   onGoToDesktopPage: () => void;
-  onDownloadZip: (song: CommunitySongMeta) => void;
+  onDownloadFallback?: (target: QuestLaunchTarget) => void;
 }
 
 function detectUserOsLabel(): string {
@@ -30,15 +36,27 @@ function detectUserOsLabel(): string {
 }
 
 export const QuestAppLaunchModal: React.FC<QuestAppLaunchModalProps> = ({
-  song,
+  target,
   onClose,
   onRetryOpen,
   onGoToDesktopPage,
-  onDownloadZip,
+  onDownloadFallback,
 }) => {
-  if (!song) return null;
+  if (!target) return null;
 
   const osLabel = detectUserOsLabel();
+  const itemLabel =
+    target.kind === 'song'
+      ? target.song.title
+      : target.kind === 'mod'
+        ? target.mod.title
+        : `Sala ${target.roomCode} (${target.roomName})`;
+  const fallbackLabel =
+    target.kind === 'song'
+      ? 'Prefiro baixar o .zip manualmente'
+      : target.kind === 'mod'
+        ? 'Prefiro baixar o arquivo do mod manualmente'
+        : null;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -54,7 +72,7 @@ export const QuestAppLaunchModal: React.FC<QuestAppLaunchModalProps> = ({
                 App Desktop Quest 2 / 3 não encontrado
               </h2>
               <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
-                Não foi possível abrir <span className="text-zinc-200 font-medium">{song.title}</span> no app local.
+                Não foi possível abrir <span className="text-zinc-200 font-medium">{itemLabel}</span> no app local.
               </p>
             </div>
           </div>
@@ -84,16 +102,16 @@ export const QuestAppLaunchModal: React.FC<QuestAppLaunchModalProps> = ({
             </div>
             <p className="text-xs text-zinc-300 leading-relaxed">
               É o aplicativo nativo em Rust (leve e gratuito, sem Electron) do <b>Paradiddle Studio</b> para <b>Windows e macOS</b> que envia
-              partituras da comunidade direto para o seu <b>Meta Quest 2, Quest 3 ou Quest 3S</b> pelo cabo USB — sem terminal e sem precisar copiar pastas manualmente.
+              músicas, <b>mods (.pak / layouts / PDFs / curso VR)</b> e sincroniza <b>salas multiplayer</b> direto para o seu <b>Meta Quest 2, Quest 3 ou Quest 3S</b> pelo cabo USB.
             </p>
 
             <div className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 space-y-2 text-xs text-zinc-400">
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  <b className="text-zinc-200">Instalação em 1 clique:</b> baixa o pacote completo (partitura{' '}
-                  <code className="text-zinc-300">.rlrr</code>, áudio <code className="text-zinc-300">song.ogg</code> e capa)
-                  e copia direto para <code className="text-zinc-300">/sdcard/Paradiddle/Songs</code>.
+                  <b className="text-zinc-200">Músicas, Mods e Curso VR em 1 clique:</b> instala automaticamente em{' '}
+                  <code className="text-zinc-300">Songs/</code>, <code className="text-zinc-300">Mods/</code>,{' '}
+                  <code className="text-zinc-300">DrumLayouts/</code> e <code className="text-zinc-300">PDFs/</code>.
                 </span>
               </div>
               <div className="flex items-start gap-2">
@@ -107,7 +125,7 @@ export const QuestAppLaunchModal: React.FC<QuestAppLaunchModalProps> = ({
                 <Laptop className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
                   <b className="text-zinc-200">Também funciona no PCVR:</b> instala na pasta{' '}
-                  <code className="text-zinc-300">Documents/Paradiddle/Songs</code> se preferir jogar no PC.
+                  <code className="text-zinc-300">Documents/Paradiddle/</code> se preferir jogar no PC.
                 </span>
               </div>
             </div>
@@ -139,20 +157,24 @@ export const QuestAppLaunchModal: React.FC<QuestAppLaunchModalProps> = ({
 
           {/* Secondary Fallback Row */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.07]">
+            {fallbackLabel && onDownloadFallback ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onDownloadFallback(target);
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-100 transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {fallbackLabel}
+              </button>
+            ) : (
+              <span />
+            )}
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                onDownloadZip(song);
-              }}
-              className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-100 transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Prefiro baixar o .zip manualmente
-            </button>
-            <button
-              type="button"
-              onClick={() => onRetryOpen(song)}
+              onClick={() => onRetryOpen(target)}
               className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-100 transition"
             >
               <RefreshCw className="w-3 h-3" />

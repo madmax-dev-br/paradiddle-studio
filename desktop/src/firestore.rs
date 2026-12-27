@@ -13,7 +13,7 @@ use crate::models::{
 };
 use crate::rlrr::{build_rlrr_json, sanitize_folder_name};
 
-fn firestore_base() -> String {
+pub(crate) fn firestore_base() -> String {
     format!("https://firestore.googleapis.com/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents")
 }
 
@@ -21,7 +21,7 @@ fn record_download_url() -> String {
     format!("https://southamerica-east1-{FIREBASE_PROJECT}.cloudfunctions.net/recordDownload")
 }
 
-fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client, String> {
+pub(crate) fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(timeout_secs))
         .build()
@@ -74,7 +74,7 @@ fn decode_fs_value(val: &Value) -> Value {
     Value::Null
 }
 
-fn decode_fs_doc(doc: &Value) -> serde_json::Map<String, Value> {
+pub(crate) fn decode_fs_doc(doc: &Value) -> serde_json::Map<String, Value> {
     let mut out = serde_json::Map::new();
     if let Some(name) = doc.get("name").and_then(Value::as_str) {
         if let Some(id) = name.rsplit('/').next() {
@@ -89,14 +89,14 @@ fn decode_fs_doc(doc: &Value) -> serde_json::Map<String, Value> {
     out
 }
 
-fn str_field(map: &serde_json::Map<String, Value>, key: &str) -> String {
+pub(crate) fn str_field(map: &serde_json::Map<String, Value>, key: &str) -> String {
     map.get(key)
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string()
 }
 
-fn opt_str_field(map: &serde_json::Map<String, Value>, key: &str) -> Option<String> {
+pub(crate) fn opt_str_field(map: &serde_json::Map<String, Value>, key: &str) -> Option<String> {
     let s = map.get(key).and_then(Value::as_str)?.trim();
     if s.is_empty() {
         None
@@ -105,13 +105,13 @@ fn opt_str_field(map: &serde_json::Map<String, Value>, key: &str) -> Option<Stri
     }
 }
 
-fn f64_field(map: &serde_json::Map<String, Value>, key: &str, default: f64) -> f64 {
+pub(crate) fn f64_field(map: &serde_json::Map<String, Value>, key: &str, default: f64) -> f64 {
     map.get(key)
         .and_then(|v| v.as_f64().or_else(|| v.as_i64().map(|n| n as f64)))
         .unwrap_or(default)
 }
 
-fn i64_field(map: &serde_json::Map<String, Value>, key: &str, default: i64) -> i64 {
+pub(crate) fn i64_field(map: &serde_json::Map<String, Value>, key: &str, default: i64) -> i64 {
     map.get(key)
         .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|n| n as i64)))
         .unwrap_or(default)

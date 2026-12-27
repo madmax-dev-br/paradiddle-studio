@@ -5,18 +5,21 @@ rules_version = '2';
 // ===============================================================
 //
 // Architecture: 100% Server-Mediated Write Lockdown (Cloud Functions v2 + Admin SDK)
-//   ALL Firestore mutations across the entire database — community catalog operations
+//   ALL Firestore mutations across the entire database — community song catalog
 //   (`publishSong`, `updateSong`, `restoreSongVersion`, `deleteSong`, `recordDownload`,
-//   `rateSong`, `addComment`, `deleteComment`, `reportSong`), user profile updates
-//   (`updateUserProfile`), and MCP API key operations (`createApiKey`, `revokeApiKey`,
+//   `rateSong`, `addComment`, `deleteComment`, `reportSong`), community VR mods catalog
+//   (`publishMod`, `finalizeModFile`, `deleteMod`, `recordModDownload`, `rateMod`),
+//   user profiles & gamified course progress (`updateUserProfile`, `saveCourseProgress`),
+//   live multiplayer & Quest sync rooms (`createRoom`, `joinRoom`, `updateRoomState`,
+//   `submitRoomScore`, `leaveRoom`), and MCP API keys (`createApiKey`, `revokeApiKey`,
 //   `mcp`) — run exclusively through Cloud Functions v2 using the Firebase Admin SDK.
 //   Server functions enforce transactional sliding-window rate limits, per-account
-//   50-song quotas, IP-hashed download & report deduplication, immutable version
-//   snapshots, PT-BR/EN profanity & URL moderation, Cloud Vision SafeSearch + WebP
-//   avatar processing, SHA-256 API key hashing, and deep payload validation. Direct
-//   client writes are unconditionally denied on EVERY collection (and all client reads
-//   are denied on `/reports`, `/apiKeys`, and `/_rateLimits`) so server guardrails and
-//   moderation can never be bypassed.
+//   quotas, IP-hashed download & report deduplication, immutable version snapshots,
+//   PT-BR/EN profanity & URL moderation, Cloud Vision SafeSearch + WebP avatar
+//   processing, SHA-256 API key hashing, and deep payload validation. Direct client
+//   writes are unconditionally denied on EVERY collection (and all client reads are
+//   denied on `/reports`, `/apiKeys`, and `/_rateLimits`) so server guardrails,
+//   anti-cheat scoring, and moderation can never be bypassed.
 //
 // Collection: songs
 // Document ID: {songId} (server-generated via Cloud Functions Admin SDK)
@@ -66,6 +69,27 @@ rules_version = '2';
 // Fields (written exclusively by Admin SDK):
 //   - authorUid, authorName, authorPhoto, text, createdAt, updatedAt
 //
+// Collection: mods
+// Document ID: {modId} (server-generated via Cloud Functions Admin SDK)
+// Client Access: Public read (`allow read: if true`) explicitly required for
+//   unauthenticated browsing and downloading of Paradiddle VR mods (.pak environments/
+//   drums/sticks, .json/.rlrr layouts, .pdf VR sheets, course packs; zero PII).
+//   Client create/update/delete strictly denied (`if false`) — all writes go through
+//   `publishMod`, `finalizeModFile`, `deleteMod`, `recordModDownload`, `rateMod`.
+// Fields (written exclusively by Admin SDK, zero PII):
+//   - title, summary, description, category, platforms, modVersion, installSubfolder,
+//     coverDataUrl, fileName, fileUrl, fileSizeBytes, ready, authorUid, authorName,
+//     authorPhoto, downloads, ratingSum, ratingCount, ratingAvg, modUploadUntil,
+//     createdAt, updatedAt
+//
+// Subcollection: mods/{modId}/ratings
+// Document ID: {ratingUid} (must equal voter's Firebase Auth UID, written by Admin SDK)
+// Client Access: Strict owner-only read (`allow read: if isOwner(ratingUid)`) so
+//   signed-in users can read their own star vote without exposing other users' votes.
+//   Client create/update/delete strictly denied (`if false`) — Admin SDK only (`rateMod`).
+// Fields (written exclusively by Admin SDK):
+//   - uid, rating (int 1..5), updatedAt
+//
 // Collection: users
 // Document ID: {userId} (must equal request.auth.uid)
 // Client Access: Strict owner-only read (`allow read: if isOwner(userId)`).
@@ -76,6 +100,35 @@ rules_version = '2';
 //   SafeSearch + WebP avatar processing.
 // Fields (written exclusively by Admin SDK):
 //   - displayName, photoURL, updatedAt
+//
+// Subcollection: users/{userId}/courseProgress
+// Document ID: {progressId} (canonical document: 'main', written by Admin SDK)
+// Client Access: Strict owner-only read (`allow read: if isOwner(userId)`).
+//   Client create/update/delete strictly denied (`if false`) — server-only via
+//   `saveCourseProgress` so XP, streaks, completed lessons, star scores, and quiz
+//   results cannot be forged client-side.
+// Fields (written exclusively by Admin SDK):
+//   - xp, streak, completedLessons, starScores, quizResults, updatedAt
+//
+// Collection: rooms
+// Document ID: {roomId} (6-char room code, server-managed via Cloud Functions Admin SDK)
+// Client Access: Public read (`allow read: if true`) explicitly required so guests,
+//   friends with the room link, and the Rust desktop app can read room state and
+//   subscribe via `onSnapshot` (zero PII).
+//   Client create/update/delete strictly denied (`if false`) — server-only via
+//   `createRoom`, `joinRoom`, `updateRoomState`, `submitRoomScore`, `leaveRoom`.
+// Fields (written exclusively by Admin SDK, zero PII):
+//   - roomCode, title, hostUid, hostName, status, songId, songMeta, modIds,
+//     startAtMs, expiresAt, createdAt, updatedAt
+//
+// Subcollection: rooms/{roomId}/players
+// Document ID: {playerId} (server-managed participant ID, written by Admin SDK)
+// Client Access: Public read (`allow read: if true`) explicitly required for live
+//   scoreboard `onSnapshot` inside the room (zero PII).
+//   Client create/update/delete strictly denied (`if false`) — Admin SDK only.
+// Fields (written exclusively by Admin SDK, zero PII):
+//   - displayName, avatar, ready, score, combo, maxCombo, accuracy, perfect,
+//     good, miss, finished, updatedAt
 //
 // Collection: reports
 // Document ID: {reportId} (`{songId}_{reporterUid}`, server-generated via `reportSong`)
@@ -168,6 +221,24 @@ service cloud.firestore {
       }
     }
 
+    // Public community Paradiddle VR mods catalog (server-managed writes only)
+    match /mods/{modId} {
+      // Public read explicitly required for browsing and downloading community VR mods (zero PII)
+      allow read: if true;
+
+      // 100% client write lockdown (Admin SDK only via publishMod/finalizeModFile/deleteMod/recordModDownload/rateMod)
+      allow create, update, delete: if false;
+
+      // Per-user star ratings (1..5); aggregates live on parent /mods/{modId}
+      match /ratings/{ratingUid} {
+        // Owner-only read so signed-in users can read their own vote without exposing others' votes
+        allow read: if isOwner(ratingUid);
+
+        // 100% client write lockdown (Admin SDK only via rate-limited rateMod)
+        allow create, update, delete: if false;
+      }
+    }
+
     // User profile documents — strictly private read; server-mediated writes only
     match /users/{userId} {
       // Owner-only read (no cross-user reads or listing)
@@ -177,6 +248,34 @@ service cloud.firestore {
       // Cloud Function (Admin SDK) so profanity/URL moderation & SafeSearch avatar checks
       // can never be bypassed.
       allow create, update, delete: if false;
+
+      // Private gamified drum course progress (canonical doc: 'main'; server-managed writes only)
+      match /courseProgress/{progressId} {
+        // Owner-only read for XP, streak, completed lessons, star scores, and quiz results
+        allow read: if isOwner(userId);
+
+        // 100% client write lockdown (Admin SDK only via saveCourseProgress)
+        allow create, update, delete: if false;
+      }
+    }
+
+    // Live Paradiddle Studio Multiplayer & Quest Sync rooms (server-managed writes only)
+    match /rooms/{roomId} {
+      // Public read explicitly required so guests, friends with the room link, and the
+      // Rust desktop app can read room state and subscribe via onSnapshot (zero PII).
+      allow read: if true;
+
+      // 100% client write lockdown (Admin SDK only via createRoom/joinRoom/updateRoomState/submitRoomScore/leaveRoom)
+      allow create, update, delete: if false;
+
+      // Live room scoreboard participants (server-managed writes only)
+      match /players/{playerId} {
+        // Public read explicitly required for live scoreboard onSnapshot inside the room (zero PII)
+        allow read: if true;
+
+        // 100% client write lockdown (Admin SDK only)
+        allow create, update, delete: if false;
+      }
     }
 
     // Server-only moderation reports (`{songId}_{reporterUid}`; Admin SDK only via reportSong)

@@ -5,22 +5,48 @@ mod firestore;
 mod icons;
 mod local_install;
 mod models;
+mod mods;
 mod rlrr;
 mod ui;
 
 use eframe::egui;
+use models::DeepLinkAction;
 use url::Url;
 
 const APP_ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
 
-fn parse_deeplink_song_id() -> Option<String> {
+fn parse_deeplink_action() -> Option<DeepLinkAction> {
     for arg in std::env::args().skip(1) {
         if arg.starts_with("paradiddle-studio://") {
             if let Ok(parsed) = Url::parse(&arg) {
+                let host = parsed.host_str().unwrap_or("").to_lowercase();
+                let mut song_id: Option<String> = None;
+                let mut mod_id: Option<String> = None;
+                let mut room_code: Option<String> = None;
                 for (k, v) in parsed.query_pairs() {
-                    if k == "songId" && !v.trim().is_empty() {
-                        return Some(v.trim().to_string());
+                    let val = v.trim();
+                    if val.is_empty() {
+                        continue;
                     }
+                    match k.as_ref() {
+                        "songId" => song_id = Some(val.to_string()),
+                        "modId" => mod_id = Some(val.to_string()),
+                        "roomCode" => room_code = Some(val.to_uppercase()),
+                        _ => {}
+                    }
+                }
+                if host == "sync-room" || room_code.is_some() {
+                    if let Some(code) = room_code {
+                        return Some(DeepLinkAction::SyncRoom(code));
+                    }
+                }
+                if host == "install-mod" || mod_id.is_some() {
+                    if let Some(id) = mod_id {
+                        return Some(DeepLinkAction::InstallMod(id));
+                    }
+                }
+                if let Some(id) = song_id {
+                    return Some(DeepLinkAction::InstallSong(id));
                 }
             }
         }
@@ -61,7 +87,7 @@ fn main() -> eframe::Result<()> {
     #[cfg(windows)]
     register_windows_protocol();
 
-    let deeplink_song_id = parse_deeplink_song_id();
+    let deeplink_action = parse_deeplink_action();
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Paradiddle Studio — Quest 2 / 3 Sync")
@@ -81,6 +107,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Paradiddle Studio — Quest 2 / 3 Sync",
         options,
-        Box::new(move |cc| Ok(Box::new(ui::QuestSyncApp::new(cc, deeplink_song_id)))),
+        Box::new(move |cc| Ok(Box::new(ui::QuestSyncApp::new(cc, deeplink_action)))),
     )
 }
