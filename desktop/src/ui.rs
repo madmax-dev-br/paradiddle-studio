@@ -1829,7 +1829,7 @@ impl QuestSyncApp {
             content_w,
             "MODS, CURSOS VR (PT/EN), MULTIPLAYER 6 JOG. & SALAS · QUEST 2 / 3 / PCVR",
             "Mods & Sincronizador de Salas",
-            "Instale o Curso VR 8 Semanas (PT-BR e EN), layouts de bateria, mods .pak, PDFs ou baixe o Kit UE 5.4 do Mod Multiplayer Customizável (6 jogadores · 10 cenários).",
+            "Instale o Curso VR 8 Semanas (PT-BR e EN), o Mod Multiplayer VR compilado (.pak com 6 jogadores e 10 cenários), layouts de bateria e partituras PDF em 1 clique.",
             210.0,
             |ui| {
                 let btn = studio_icon_text_button(
@@ -2192,16 +2192,9 @@ impl QuestSyncApp {
                             });
                         });
 
-                        let is_mp_kit = m.mod_kind == "multiplayer"
-                            || m.file_name.to_lowercase().contains("ue5_mod_kit");
+                        let is_multiplayer = m.mod_kind == "multiplayer";
                         let btn_label = if is_installing {
-                            if is_mp_kit {
-                                "Baixando Kit..."
-                            } else {
-                                "Instalando..."
-                            }
-                        } else if is_mp_kit {
-                            "Baixar Kit UE 5.4 (.pak)"
+                            "Instalando..."
                         } else if self.target_mode == TargetMode::Pcvr {
                             "Instalar no PCVR"
                         } else {
@@ -2210,8 +2203,7 @@ impl QuestSyncApp {
 
                         let (bg_idle, bg_hov, border_btn, fg_idle, fg_hov) = if is_installing {
                             (BG_ELEVATED, BG_ELEVATED, BORDER_SUBTLE, TEXT_MUTED, TEXT_MUTED)
-                        } else if is_mp_kit
-                            || self.quest_status.state == UsbState::Connected
+                        } else if self.quest_status.state == UsbState::Connected
                             || self.target_mode == TargetMode::Pcvr
                         {
                             (ACCENT, ACCENT_HOVER, ACCENT, Color32::WHITE, Color32::WHITE)
@@ -2222,7 +2214,7 @@ impl QuestSyncApp {
                         let btn_resp = studio_icon_text_button(
                             ui,
                             btn_label,
-                            if is_mp_kit { Icon::Download } else { Icon::Usb },
+                            Icon::Usb,
                             inner_w,
                             31.0,
                             bg_idle,
@@ -2235,7 +2227,7 @@ impl QuestSyncApp {
                             clicked = true;
                         }
 
-                        if is_mp_kit {
+                        if is_multiplayer {
                             let web_btn = studio_icon_text_button(
                                 ui,
                                 "Configurar 10 Cenários (Site)",

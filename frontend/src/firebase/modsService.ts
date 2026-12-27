@@ -47,6 +47,8 @@ export interface CommunityModMeta {
   isOfficial?: boolean;
   courseLang?: 'pt' | 'en';
   modKind?: 'course' | 'multiplayer';
+  standalonePakUrl?: string;
+  standalonePakName?: string;
   ue5KitUrl?: string;
 }
 
@@ -169,6 +171,8 @@ function docToModMeta(id: string, d: Record<string, unknown>): CommunityModMeta 
   const cover = String(d.coverDataUrl || '');
   const rawCourseLang = String(d.courseLang || '');
   const rawModKind = String(d.modKind || '');
+  const rawStandalonePak = String(d.standalonePakUrl || '');
+  const rawStandalonePakName = String(d.standalonePakName || '');
   const rawUe5Kit = String(d.ue5KitUrl || '');
 
   return {
@@ -198,6 +202,8 @@ function docToModMeta(id: string, d: Record<string, unknown>): CommunityModMeta 
     isOfficial: Boolean(d.isOfficial),
     courseLang: rawCourseLang === 'pt' || rawCourseLang === 'en' ? rawCourseLang : undefined,
     modKind: rawModKind === 'course' || rawModKind === 'multiplayer' ? rawModKind : undefined,
+    standalonePakUrl: rawStandalonePak || undefined,
+    standalonePakName: rawStandalonePakName || undefined,
     ue5KitUrl: rawUe5Kit || undefined,
   };
 }

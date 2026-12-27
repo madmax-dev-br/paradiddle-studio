@@ -440,53 +440,38 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
                   className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition cursor-pointer"
                 >
                   <Swords className="w-4 h-4" />
-                  <span>Configurar Partida &amp; Regras Multiplayer</span>
+                  <span>Configurar Partida &amp; 10 Cenários</span>
                 </button>
               )}
-              {isMultiplayerMod ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void triggerModBrowserDownload(mod);
-                    setMod((prev) => (prev ? { ...prev, downloads: prev.downloads + 1 } : prev));
-                  }}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
-                >
-                  <Cpu className="w-4 h-4" />
-                  <span>Baixar Kit UE 5.4 (.pak Builder)</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onInstallModInQuestApp(mod)}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
-                  >
-                    <Usb className="w-4 h-4" />
-                    <span>Instalar no Quest 2 / 3 (App)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void triggerModBrowserDownload(mod);
-                      setMod((prev) => (prev ? { ...prev, downloads: prev.downloads + 1 } : prev));
-                    }}
-                    className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-zinc-200 text-xs font-medium transition cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Baixar arquivo ({mod.fileName.split('.').pop()?.toUpperCase() || 'ZIP'})</span>
-                  </button>
-                </>
-              )}
-              {isCourseMod && mod.ue5KitUrl && (
+              <button
+                type="button"
+                onClick={() => onInstallModInQuestApp(mod)}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
+              >
+                <Usb className="w-4 h-4" />
+                <span>Instalar no Quest 2 / 3 (App)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void triggerModBrowserDownload(mod);
+                  setMod((prev) => (prev ? { ...prev, downloads: prev.downloads + 1 } : prev));
+                }}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-zinc-200 text-xs font-medium transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Baixar arquivo ({mod.fileName.split('.').pop()?.toUpperCase() || 'ZIP'})</span>
+              </button>
+              {isCourseMod && mod.standalonePakUrl && (
                 <a
-                  href={mod.ue5KitUrl}
+                  href={mod.standalonePakUrl}
+                  download={mod.standalonePakName || 'ParadiddleAcademy.pak'}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d0d10] hover:bg-[#18181c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 text-[11px] font-medium transition"
                 >
                   <Cpu className="w-3.5 h-3.5 text-[#ff6448]" />
-                  <span>Baixar Kit UE 5.4 (.pak nativo · 3,5 MB)</span>
+                  <span>Baixar só o ambiente 3D (.PAK · 12 MB)</span>
                 </a>
               )}
             </div>
@@ -583,23 +568,35 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
                 </span>
               </div>
 
-              {(isMultiplayerMod || isCourseMod) && mod.ue5KitUrl && (
-                <div className="mt-3 rounded-lg bg-[#09090b] border border-white/[0.07] p-3.5 space-y-1.5 text-[11px] text-zinc-400">
-                  <div className="font-semibold text-zinc-200 flex items-center gap-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-[#ff6448]" />
+              {(isMultiplayerMod || isCourseMod) && (
+                <div className="mt-3 rounded-lg bg-[#09090b] border border-emerald-500/20 p-3.5 space-y-1.5 text-[11px] text-zinc-400">
+                  <div className="font-semibold text-emerald-300 flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5" />
                     <span>
-                      Compilação Nativa UE 5.4 (.pak para Quest Android_ASTC &amp; PCVR Win64)
+                      Mod Compilado Pronto para Instalar (.PAK · UE 5.4 Android_ASTC · Meta Quest 2 / 3 / 3S)
                     </span>
                   </div>
                   <p className="leading-relaxed">
-                    O arquivo <span className="font-mono text-zinc-200">Paradiddle_Studio_UE5_Mod_Kit.zip</span>{' '}
-                    traz os projetos prontos do <span className="font-mono text-zinc-200">ParadiddleWorkshop</span>{' '}
-                    (Chunk <span className="font-mono text-zinc-200">20</span> Curso · Chunk{' '}
-                    <span className="font-mono text-zinc-200">21</span> Multiplayer), DataTables JSON, texturas PNG,
-                    downloader dos 48 áudios WAV do ElevenLabs e o script automatizado{' '}
-                    <span className="font-mono text-zinc-200">./build_mods.sh</span> /{' '}
-                    <span className="font-mono text-zinc-200">build_mods.ps1</span> para gerar os arquivos{' '}
-                    <span className="font-mono text-zinc-200">.pak</span> assim que o Unreal Engine 5.4 estiver instalado.
+                    {isMultiplayerMod ? (
+                      <>
+                        O arquivo <span className="font-mono text-zinc-200">ParadiddleMultiplayer.pak</span> já
+                        está 100% compilado em Unreal Engine 5.4.4 (não precisa instalar Unreal Engine!). Clique em{' '}
+                        <b className="text-zinc-200">Instalar no Quest 2 / 3 (App)</b> ou copie manualmente para{' '}
+                        <span className="font-mono text-zinc-200">
+                          /sdcard/Paradiddle/Mods/ParadiddleMultiplayer/ParadiddleMultiplayer.pak
+                        </span>{' '}
+                        e ative na aba <b>Mods</b> dentro do Paradiddle VR.
+                      </>
+                    ) : (
+                      <>
+                        Este pacote já inclui o mod 3D compilado{' '}
+                        <span className="font-mono text-zinc-200">ParadiddleAcademy.pak</span> (em{' '}
+                        <span className="font-mono text-zinc-200">Mods/ParadiddleAcademy/</span>), todas as 24
+                        aulas narradas com ElevenLabs (em <span className="font-mono text-zinc-200">Songs/</span>)
+                        e o Guia PAS (em <span className="font-mono text-zinc-200">PDFs/</span>) — tudo instalado
+                        automaticamente em 1 clique pelo App Quest Sync.
+                      </>
+                    )}
                   </p>
                 </div>
               )}

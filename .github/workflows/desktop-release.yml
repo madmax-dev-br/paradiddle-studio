@@ -93,9 +93,9 @@ jobs:
           body: |
             ### Paradiddle Studio Quest Sync — 100% Nativo em Rust (Layout Idêntico ao Site)
 
-            - **Aba Mods & Salas 100% dinâmica via Firebase (Firestore + Storage):** todos os mods oficiais e da comunidade (com capas, versões, notas e arquivos) são buscados ao vivo do Firebase — qualquer mod novo aparece automaticamente sem precisar atualizar o app!
-              - **Curso Completo de Bateria VR — 8 Semanas (Português & English)** com 24 aulas narradas no ElevenLabs + guia PAS PDF instalados direto no Quest 2/3/3S ou PCVR.
-              - **Mod Multiplayer Customizável VR — 6 Jogadores & 10 Cenários (.pak)** com download direto do Kit UE 5.4 e atalho para configurar os 10 cenários 3D no site.
+            - **Aba Mods & Salas 100% dinâmica via Firebase (Firestore + Storage):** todos os mods oficiais e da comunidade (com capas, versões, notas e arquivos `.pak` compilados) são buscados ao vivo do Firebase — qualquer mod novo aparece automaticamente sem precisar atualizar o app!
+              - **Mod Multiplayer Customizável VR — 6 Jogadores & 10 Cenários (`.pak` compilado):** instala `ParadiddleMultiplayer.pak` diretamente em `/sdcard/Paradiddle/Mods/ParadiddleMultiplayer/` em 1 clique no Meta Quest 2 / 3 / 3S (10 arenas 3D `.umap`, 6 skins neon de baquetas e menu VR nativo) + atalho para configurar partidas no site.
+              - **Curso Completo de Bateria VR — 8 Semanas (Português & English):** instala automaticamente o ambiente 3D compilado `ParadiddleAcademy.pak` em `Mods/`, as 24 aulas narradas no ElevenLabs em `Songs/` e o guia PAS 5 linhas em `PDFs/`.
               - **3 Layouts Oficiais de Kit** (*Rock Estúdio*, *Metal Pro* e *Academia Iniciante*) + sincronizador de salas multiplayer por código de 6 dígitos.
             - **100% Rust nativo** (`eframe`/`egui` + `rustls` + `zip` + `image`), sem Electron e sem Chromium: download ultraleve (~3.5 MB), abertura instantânea e consumo mínimo de RAM.
             - Compatível com **Meta Quest 2, Quest 3, Quest 3S e PCVR** (`Documents/Paradiddle/`).

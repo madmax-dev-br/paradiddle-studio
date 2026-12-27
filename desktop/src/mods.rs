@@ -537,9 +537,10 @@ pub fn install_mod_by_id<F: Fn(&str)>(
         .bytes()
         .map_err(|e| format!("Erro ao ler download do mod: {e}"))?;
 
-    // Data-driven UE 5.4 Builder Kit handling (extracts into Downloads & opens folder)
-    let is_ue5_kit = meta.mod_kind == "multiplayer"
-        || meta.file_name.to_lowercase().contains("ue5_mod_kit");
+    // Only treat explicitly named source-builder kits as Downloads-folder extracts;
+    // compiled .pak files (including official_multiplayer_vr_mod -> ParadiddleMultiplayer.pak)
+    // install directly onto Meta Quest 2/3/3S (/sdcard/Paradiddle/Mods/<ModName>/<ModName>.pak)!
+    let is_ue5_kit = meta.file_name.to_lowercase().contains("ue5_mod_kit");
     if is_ue5_kit {
         let dl_dir = directories::UserDirs::new()
             .and_then(|u| u.download_dir().map(|p| p.to_path_buf()))
