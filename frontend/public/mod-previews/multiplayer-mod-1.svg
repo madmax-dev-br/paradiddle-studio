@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff4d2e" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="#09090b"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <rect width="1280" height="720" fill="url(#g)"/>
+  
+  <rect x="80" y="62" width="235" height="30" rx="15" fill="#ff4d2e" fill-opacity="0.2" stroke="#ff4d2e" stroke-opacity="0.6"/>
+  <text x="197" y="82" text-anchor="middle" fill="#ff7860" font-family="ui-monospace,monospace" font-size="13" font-weight="700">UE 5.4 MOD · HTTPBLUEPRINT</text>
+  <text x="80" y="152" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="48" font-weight="800">Mod Multiplayer Customizável VR</text>
+  <text x="80" y="198" fill="#a1a1aa" font-family="system-ui,sans-serif" font-size="21">Personalize regras, vidas, morte súbita, revezamento, handicap e meta Co-op direto no Paradiddle VR</text>
+  <text x="80" y="274" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="14" font-weight="700">5 MODOS DE PARTIDA CUSTOMIZÁVEIS</text>
+  <g transform="translate(80, 295)">
+  <rect width="540" height="62" rx="12" fill="#111114" stroke="#ff4d2e" stroke-opacity="0.45"/>
+  <rect width="5" height="62" rx="2.5" fill="#ff4d2e"/>
+  <text x="22" y="28" fill="#ff4d2e" font-family="ui-monospace,monospace" font-size="14" font-weight="700">SCORE ATTACK</text>
+  <text x="22" y="48" fill="#d4d4d8" font-family="system-ui,sans-serif" font-size="15">Pesos de Precisão &amp; Combo + Handicap</text>
+</g><g transform="translate(80, 369)">
+  <rect width="540" height="62" rx="12" fill="#111114" stroke="#f43f5e" stroke-opacity="0.45"/>
+  <rect width="5" height="62" rx="2.5" fill="#f43f5e"/>
+  <text x="22" y="28" fill="#f43f5e" font-family="ui-monospace,monospace" font-size="14" font-weight="700">SOBREVIVÊNCIA</text>
+  <text x="22" y="48" fill="#d4d4d8" font-family="system-ui,sans-serif" font-size="15">1 a 20 Vidas · Morte Súbita</text>
+</g><g transform="translate(80, 443)">
+  <rect width="540" height="62" rx="12" fill="#111114" stroke="#10b981" stroke-opacity="0.45"/>
+  <rect width="5" height="62" rx="2.5" fill="#10b981"/>
+  <text x="22" y="28" fill="#10b981" font-family="ui-monospace,monospace" font-size="14" font-weight="700">CO-OP BANDA</text>
+  <text x="22" y="48" fill="#d4d4d8" font-family="system-ui,sans-serif" font-size="15">Meta Coletiva % + Vidas do Time</text>
+</g><g transform="translate(80, 517)">
+  <rect width="540" height="62" rx="12" fill="#111114" stroke="#38bdf8" stroke-opacity="0.45"/>
+  <rect width="5" height="62" rx="2.5" fill="#38bdf8"/>
+  <text x="22" y="28" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="14" font-weight="700">REVEZAMENTO</text>
+  <text x="22" y="48" fill="#d4d4d8" font-family="system-ui,sans-serif" font-size="15">Passa a Baqueta a cada 4 / 8 / 16 comp.</text>
+</g><g transform="translate(80, 591)">
+  <rect width="540" height="62" rx="12" fill="#111114" stroke="#f59e0b" stroke-opacity="0.45"/>
+  <rect width="5" height="62" rx="2.5" fill="#f59e0b"/>
+  <text x="22" y="28" fill="#f59e0b" font-family="ui-monospace,monospace" font-size="14" font-weight="700">DUELO LIVRE</text>
+  <text x="22" y="48" fill="#d4d4d8" font-family="system-ui,sans-serif" font-size="15">Batalha de Rudimentos / BPM sem música</text>
+</g>
+  <rect x="645" y="254" width="575" height="414" rx="18" fill="#111114" stroke="#ffffff" stroke-opacity="0.12"/>
+  <text x="670" y="294" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="20" font-weight="700">HUD 3D Flutuante no VR · Sala A7K9P2</text>
+  <text x="670" y="320" fill="#10b981" font-family="ui-monospace,monospace" font-size="13">● AO VIVO · FRealtimeSongData + SongNoteHit + HttpBlueprint</text>
+  <g transform="translate(665, 345)">
+  <rect width="535" height="66" rx="12" fill="#09090b" stroke="#ffffff" stroke-opacity="0.1"/>
+  <text x="22" y="40" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="20" font-weight="800">#1</text>
+  <text x="68" y="32" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">DrummerBR</text>
+  <text x="68" y="52" fill="#71717a" font-family="ui-monospace,monospace" font-size="12">Quest 3</text>
+  <text x="340" y="34" text-anchor="end" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="18" font-weight="700">148.920</text>
+  <text x="340" y="52" text-anchor="end" fill="#34d399" font-family="ui-monospace,monospace" font-size="13">97.4%</text>
+  <text x="515" y="40" text-anchor="end" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="14" font-weight="700">5/5 ❤</text>
+</g><g transform="translate(665, 423)">
+  <rect width="535" height="66" rx="12" fill="#09090b" stroke="#ffffff" stroke-opacity="0.1"/>
+  <text x="22" y="40" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="20" font-weight="800">#2</text>
+  <text x="68" y="32" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">AnaGroove</text>
+  <text x="68" y="52" fill="#71717a" font-family="ui-monospace,monospace" font-size="12">PCVR</text>
+  <text x="340" y="34" text-anchor="end" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="18" font-weight="700">142.310</text>
+  <text x="340" y="52" text-anchor="end" fill="#34d399" font-family="ui-monospace,monospace" font-size="13">95.1%</text>
+  <text x="515" y="40" text-anchor="end" fill="#a1a1aa" font-family="ui-monospace,monospace" font-size="14" font-weight="700">4/5 ❤</text>
+</g><g transform="translate(665, 501)">
+  <rect width="535" height="66" rx="12" fill="#09090b" stroke="#ffffff" stroke-opacity="0.1"/>
+  <text x="22" y="40" fill="#fb923c" font-family="ui-monospace,monospace" font-size="20" font-weight="800">#3</text>
+  <text x="68" y="32" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">MetalVini</text>
+  <text x="68" y="52" fill="#71717a" font-family="ui-monospace,monospace" font-size="12">Quest 2</text>
+  <text x="340" y="34" text-anchor="end" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="18" font-weight="700">131.050</text>
+  <text x="340" y="52" text-anchor="end" fill="#34d399" font-family="ui-monospace,monospace" font-size="13">91.8%</text>
+  <text x="515" y="40" text-anchor="end" fill="#fb923c" font-family="ui-monospace,monospace" font-size="14" font-weight="700">2/5 ❤</text>
+</g><g transform="translate(665, 579)">
+  <rect width="535" height="66" rx="12" fill="#09090b" stroke="#ffffff" stroke-opacity="0.1"/>
+  <text x="22" y="40" fill="#f43f5e" font-family="ui-monospace,monospace" font-size="20" font-weight="800">#4</text>
+  <text x="68" y="32" fill="#f4f4f5" font-family="system-ui,sans-serif" font-size="18" font-weight="700">LucasFill</text>
+  <text x="68" y="52" fill="#71717a" font-family="ui-monospace,monospace" font-size="12">Quest 3S</text>
+  <text x="340" y="34" text-anchor="end" fill="#f4f4f5" font-family="ui-monospace,monospace" font-size="18" font-weight="700">118.400</text>
+  <text x="340" y="52" text-anchor="end" fill="#34d399" font-family="ui-monospace,monospace" font-size="13">88.0%</text>
+  <text x="515" y="40" text-anchor="end" fill="#f43f5e" font-family="ui-monospace,monospace" font-size="14" font-weight="700">ELIMINADO</text>
+</g>
+
+</svg>

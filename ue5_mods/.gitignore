@@ -1,0 +1,7 @@
+# Generated UE 5.4 staging, downloaded WAVs, and cooked .pak artifacts
+.workshop_build/
+dist_paks/
+ParadiddleAcademy/Audio/
+*.pak
+*.ucas
+*.utoc

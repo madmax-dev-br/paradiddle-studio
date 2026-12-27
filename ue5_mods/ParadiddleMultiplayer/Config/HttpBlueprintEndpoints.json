@@ -1,0 +1,94 @@
+{
+  "baseUrl": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer",
+  "pluginRequired": "HttpBlueprint (already enabled in ParadiddleWorkshop.uproject)",
+  "endpoints": {
+    "createRoom": {
+      "method": "POST",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/create",
+      "sampleBody": {
+        "displayName": "DrummerBR",
+        "roomName": "Batalha Quest 3",
+        "platform": "quest",
+        "difficulty": "Expert",
+        "songTitle": "Everlong",
+        "bpm": 158,
+        "rules": {
+          "matchMode": "survival",
+          "lives": 5,
+          "suddenDeath": false,
+          "bestOfRounds": 3,
+          "difficultyHandicap": true,
+          "fireModeBonusMultiplier": 1.25,
+          "syncCountdownSec": 5,
+          "maxPlayers": 8
+        }
+      }
+    },
+    "joinRoom": {
+      "method": "POST",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/join",
+      "sampleBody": {
+        "roomCode": "ABC123",
+        "displayName": "Player2",
+        "platform": "quest",
+        "difficulty": "Hard",
+        "clientId": "quest-device-uuid"
+      }
+    },
+    "updateRules": {
+      "method": "POST",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/config",
+      "sampleBody": {
+        "roomCode": "ABC123",
+        "hostSecret": "<returned-by-create>",
+        "rules": {
+          "matchMode": "relay_tag",
+          "relayBars": 8,
+          "speedMultiplier": 1.0
+        }
+      }
+    },
+    "startMatch": {
+      "method": "POST",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/start",
+      "sampleBody": {
+        "roomCode": "ABC123",
+        "hostSecret": "<returned-by-create>",
+        "nextRound": false
+      }
+    },
+    "heartbeat": {
+      "method": "POST",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/heartbeat",
+      "intervalSeconds": 1.5,
+      "sampleBody": {
+        "roomCode": "ABC123",
+        "playerId": "<returned-by-create-or-join>",
+        "currentScore": 45200,
+        "currentAccuracy": 96.4,
+        "currentComboCount": 82,
+        "maxComboCount": 82,
+        "missedNotes": 1,
+        "drumHits": 190,
+        "isFireModeOn": true,
+        "currentSongTime": 42.5
+      }
+    },
+    "finishRound": {
+      "method": "POST",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/finish",
+      "sampleBody": {
+        "roomCode": "ABC123",
+        "playerId": "<returned-by-create-or-join>",
+        "score": 148900,
+        "maxComboCount": 210,
+        "accuracy": 97.2,
+        "missedNotes": 3
+      }
+    },
+    "pollState": {
+      "method": "GET",
+      "url": "https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer/state?roomCode=ABC123"
+    }
+  }
+}

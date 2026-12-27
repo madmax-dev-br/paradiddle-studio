@@ -27,6 +27,7 @@ import {
   handleSubmitRoomScore,
   handleUpdateRoomState,
 } from './rooms';
+import { handleVrMultiplayerHttp } from './vrMultiplayer';
 import {
   decodeBase64Input,
   MAX_COVER_UPLOAD_BYTES,
@@ -1580,3 +1581,20 @@ export const leaveRoom = onCall(CALLABLE_OPTS, async (request) => {
     payload: (request.data ?? {}) as Record<string, unknown>,
   });
 });
+
+// =========================================================================
+// PARADIDDLE VR UE 5.4 MULTIPLAYER MOD HTTP JSON API (HttpBlueprint)
+// =========================================================================
+
+export const vrMultiplayer = onRequest(
+  {
+    region: 'southamerica-east1',
+    invoker: 'public',
+    cors: true,
+    maxInstances: 10,
+    memory: '256MiB',
+  },
+  async (req, res) => {
+    await handleVrMultiplayerHttp(db, req, res);
+  },
+);

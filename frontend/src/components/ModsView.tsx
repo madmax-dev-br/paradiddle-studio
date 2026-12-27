@@ -133,14 +133,14 @@ export const ModsView: React.FC<ModsViewProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
               <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d2e]" />
-              <span>Mods, Cursos VR (PT-BR &amp; EN), Layouts &amp; Partituras PDF</span>
+              <span>Mods, Cursos VR (PT-BR &amp; EN), Multiplayer Customizável &amp; Layouts</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
               Mods &amp; Pacotes Paradiddle VR
             </h1>
             <p className="text-xs text-zinc-400 max-w-2xl">
-              Clique em qualquer mod para ver prints, avaliações, comentários, instalar no Meta Quest 2 / 3 / 3S em 1 clique
-              ou abrir o Curso Completo de Bateria em Português e Inglês.
+              Clique em qualquer mod para ver prints, avaliações, comentários, instalar no Meta Quest 2 / 3 / 3S,
+              abrir o Curso Completo de Bateria (PT/EN) ou configurar partidas no Mod Multiplayer Customizável VR.
             </p>
           </div>
 
@@ -343,9 +343,13 @@ export const ModsView: React.FC<ModsViewProps> = ({
 
                     {/* Top-left Category Badge */}
                     <span
-                      className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 border text-[10px] font-medium backdrop-blur-xs ${cat.badgeClass}`}
+                      className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 border text-[10px] font-medium backdrop-blur-xs ${
+                        mod.modKind === 'multiplayer'
+                          ? 'bg-rose-500/20 text-rose-200 border-rose-500/40'
+                          : cat.badgeClass
+                      }`}
                     >
-                      {cat.shortLabel}
+                      {mod.modKind === 'multiplayer' ? 'Multiplayer VR (.pak)' : cat.shortLabel}
                     </span>
 
                     {/* Top-right Official / Language Badges */}

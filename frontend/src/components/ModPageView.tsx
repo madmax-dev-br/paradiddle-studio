@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Download,
   ExternalLink,
   FolderOpen,
@@ -14,6 +15,7 @@ import {
   Package,
   Send,
   Star,
+  Swords,
   Trash2,
   Usb,
   X,
@@ -35,15 +37,20 @@ import {
 import { formatBytesCompact } from '../utils/localMediaStore';
 import { ProjectData } from '../types/paradiddle';
 import { AcademyView } from './AcademyView';
+import { MultiplayerModStudio } from './MultiplayerModStudio';
 
 interface ModPageViewProps {
   modId: string;
   initialMeta?: CommunityModMeta | null;
   initialOpenCourse?: boolean;
+  initialOpenMultiplayer?: boolean;
+  initialRoomCode?: string | null;
   user: User | null;
   onBack: () => void;
   onRequireAuth: (reason?: string) => void;
   onInstallModInQuestApp: (mod: CommunityModMeta) => void;
+  onSyncRoomToQuestApp?: (roomCode: string, roomName: string) => void;
+  onMultiplayerRoomCodeChange?: (code: string | null) => void;
   onOpenLessonInStudio?: (project: ProjectData) => void;
   onModMutated?: (patch: Partial<CommunityModMeta> & { id: string }) => void;
   onModDeleted?: (modId: string) => void;
@@ -65,10 +72,14 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
   modId,
   initialMeta,
   initialOpenCourse = false,
+  initialOpenMultiplayer = false,
+  initialRoomCode = null,
   user,
   onBack,
   onRequireAuth,
   onInstallModInQuestApp,
+  onSyncRoomToQuestApp,
+  onMultiplayerRoomCodeChange,
   onOpenLessonInStudio,
   onModMutated,
   onModDeleted,
@@ -91,12 +102,16 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [showInteractiveCourse, setShowInteractiveCourse] = useState(initialOpenCourse);
+  const [showMultiplayerStudio, setShowMultiplayerStudio] = useState(
+    initialOpenMultiplayer || Boolean(initialRoomCode),
+  );
 
   useEffect(() => {
     let active = true;
     setLoading(!initialMeta);
     setActiveShotIdx(0);
     setShowInteractiveCourse(initialOpenCourse);
+    setShowMultiplayerStudio(initialOpenMultiplayer || Boolean(initialRoomCode));
 
     void getModById(modId).then((loaded) => {
       if (!active) return;
@@ -122,7 +137,7 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
     return () => {
       active = false;
     };
-  }, [modId, initialMeta, initialOpenCourse, user]);
+  }, [modId, initialMeta, initialOpenCourse, initialOpenMultiplayer, initialRoomCode, user]);
 
   if (loading) {
     return (
@@ -149,7 +164,9 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
     );
   }
 
-  const isCourseMod = mod.category === 'course_pack';
+  const isCourseMod = mod.category === 'course_pack' || mod.modKind === 'course';
+  const isMultiplayerMod =
+    mod.modKind === 'multiplayer' || mod.id === 'official_multiplayer_vr_mod';
 
   // Full interactive Course Mode inside the Mod Page (no separate sidebar tab!)
   if (isCourseMod && showInteractiveCourse) {
@@ -178,6 +195,19 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
           onInstallModInQuestApp(target);
         }}
         onOpenLessonInStudio={onOpenLessonInStudio}
+      />
+    );
+  }
+
+  // Full Customizable VR Multiplayer Mod Configurator & Live Rooms inside the Mod Page!
+  if (isMultiplayerMod && showMultiplayerStudio) {
+    return (
+      <MultiplayerModStudio
+        user={user}
+        initialRoomCode={initialRoomCode}
+        onBackToMod={() => setShowMultiplayerStudio(false)}
+        onSyncRoomToQuestApp={(code, name) => onSyncRoomToQuestApp?.(code, name)}
+        onRoomCodeChange={onMultiplayerRoomCodeChange}
       />
     );
   }
@@ -331,7 +361,7 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
                   </span>
                 )}
                 <span className={`px-2 py-0.5 rounded border text-[10px] font-medium ${catMeta.badgeClass}`}>
-                  {catMeta.label}
+                  {isMultiplayerMod ? 'Multiplayer VR (.pak · UE 5.4)' : catMeta.label}
                 </span>
                 {mod.courseLang && (
                   <span className="px-2 py-0.5 rounded bg-zinc-800 border border-white/10 text-[10px] font-mono text-zinc-200">
@@ -388,7 +418,7 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
             </div>
 
             {/* Primary Install & Launch Buttons */}
-            <div className="flex flex-col sm:flex-row lg:flex-col gap-2 shrink-0 lg:min-w-[235px]">
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-2 shrink-0 lg:min-w-[255px]">
               {isCourseMod && (
                 <button
                   type="button"
@@ -403,25 +433,62 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
                   </span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => onInstallModInQuestApp(mod)}
-                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
-              >
-                <Usb className="w-4 h-4" />
-                <span>Instalar no Quest 2 / 3 (App)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void triggerModBrowserDownload(mod);
-                  setMod((prev) => (prev ? { ...prev, downloads: prev.downloads + 1 } : prev));
-                }}
-                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-zinc-200 text-xs font-medium transition cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Baixar arquivo ({mod.fileName.split('.').pop()?.toUpperCase() || 'ZIP'})</span>
-              </button>
+              {isMultiplayerMod && (
+                <button
+                  type="button"
+                  onClick={() => setShowMultiplayerStudio(true)}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition cursor-pointer"
+                >
+                  <Swords className="w-4 h-4" />
+                  <span>Configurar Partida &amp; Regras Multiplayer</span>
+                </button>
+              )}
+              {isMultiplayerMod ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void triggerModBrowserDownload(mod);
+                    setMod((prev) => (prev ? { ...prev, downloads: prev.downloads + 1 } : prev));
+                  }}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
+                >
+                  <Cpu className="w-4 h-4" />
+                  <span>Baixar Kit UE 5.4 (.pak Builder)</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onInstallModInQuestApp(mod)}
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d2e] hover:bg-[#ff5e42] text-white text-xs font-semibold transition cursor-pointer"
+                  >
+                    <Usb className="w-4 h-4" />
+                    <span>Instalar no Quest 2 / 3 (App)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void triggerModBrowserDownload(mod);
+                      setMod((prev) => (prev ? { ...prev, downloads: prev.downloads + 1 } : prev));
+                    }}
+                    className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#18181c] hover:bg-[#222228] border border-white/[0.1] text-zinc-200 text-xs font-medium transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Baixar arquivo ({mod.fileName.split('.').pop()?.toUpperCase() || 'ZIP'})</span>
+                  </button>
+                </>
+              )}
+              {isCourseMod && mod.ue5KitUrl && (
+                <a
+                  href={mod.ue5KitUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d0d10] hover:bg-[#18181c] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 text-[11px] font-medium transition"
+                >
+                  <Cpu className="w-3.5 h-3.5 text-[#ff6448]" />
+                  <span>Baixar Kit UE 5.4 (.pak nativo · 3,5 MB)</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -515,6 +582,27 @@ export const ModPageView: React.FC<ModPageViewProps> = ({
                   Plataformas: {mod.platforms.map((p) => (p === 'quest' ? 'Meta Quest 2/3/3S' : 'PCVR')).join(' · ')}
                 </span>
               </div>
+
+              {(isMultiplayerMod || isCourseMod) && mod.ue5KitUrl && (
+                <div className="mt-3 rounded-lg bg-[#09090b] border border-white/[0.07] p-3.5 space-y-1.5 text-[11px] text-zinc-400">
+                  <div className="font-semibold text-zinc-200 flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-[#ff6448]" />
+                    <span>
+                      Compilação Nativa UE 5.4 (.pak para Quest Android_ASTC &amp; PCVR Win64)
+                    </span>
+                  </div>
+                  <p className="leading-relaxed">
+                    O arquivo <span className="font-mono text-zinc-200">Paradiddle_Studio_UE5_Mod_Kit.zip</span>{' '}
+                    traz os projetos prontos do <span className="font-mono text-zinc-200">ParadiddleWorkshop</span>{' '}
+                    (Chunk <span className="font-mono text-zinc-200">20</span> Curso · Chunk{' '}
+                    <span className="font-mono text-zinc-200">21</span> Multiplayer), DataTables JSON, texturas PNG,
+                    downloader dos 48 áudios WAV do ElevenLabs e o script automatizado{' '}
+                    <span className="font-mono text-zinc-200">./build_mods.sh</span> /{' '}
+                    <span className="font-mono text-zinc-200">build_mods.ps1</span> para gerar os arquivos{' '}
+                    <span className="font-mono text-zinc-200">.pak</span> assim que o Unreal Engine 5.4 estiver instalado.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Comments Section */}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ParadiddleMultiplayer Custom Match Rules",
+  "description": "18 customizable in-VR multiplayer match rules consumed by ParadiddleMultiplayerManagerActor (UE 5.4 Chunk 21) and vrMultiplayer HTTPS API.",
+  "type": "object",
+  "properties": {
+    "matchMode": {
+      "type": "string",
+      "enum": ["score_attack", "survival", "coop_target", "relay_tag", "free_jam_duel"],
+      "default": "score_attack"
+    },
+    "lives": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 },
+    "suddenDeath": { "type": "boolean", "default": false },
+    "sharedTeamLives": { "type": "boolean", "default": false },
+    "targetAccuracy": { "type": "integer", "minimum": 50, "maximum": 100, "default": 85 },
+    "targetScore": { "type": "integer", "minimum": 0, "maximum": 2000000, "default": 150000 },
+    "minAccuracyGate": { "type": "integer", "minimum": 0, "maximum": 95, "default": 0 },
+    "relayBars": { "type": "integer", "enum": [2, 4, 8, 16, 32], "default": 8 },
+    "duelDurationSec": { "type": "integer", "minimum": 15, "maximum": 300, "default": 60 },
+    "bestOfRounds": { "type": "integer", "enum": [1, 3, 5], "default": 3 },
+    "speedMultiplier": { "type": "number", "minimum": 0.75, "maximum": 1.5, "default": 1.0 },
+    "difficultyHandicap": { "type": "boolean", "default": true },
+    "requireSameDifficulty": { "type": "boolean", "default": false },
+    "fireModeBonusMultiplier": { "type": "number", "minimum": 1.0, "maximum": 2.0, "default": 1.25 },
+    "accuracyWeight": { "type": "integer", "minimum": 0, "maximum": 100, "default": 40 },
+    "comboWeight": { "type": "integer", "minimum": 0, "maximum": 100, "default": 20 },
+    "streakResetPenalty": { "type": "integer", "minimum": 0, "maximum": 500, "default": 0 },
+    "syncCountdownSec": { "type": "integer", "minimum": 3, "maximum": 10, "default": 5 },
+    "maxPlayers": { "type": "integer", "minimum": 2, "maximum": 8, "default": 8 },
+    "allowMidJoin": { "type": "boolean", "default": true }
+  }
+}

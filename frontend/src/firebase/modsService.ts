@@ -46,6 +46,8 @@ export interface CommunityModMeta {
   createdAtMs: number;
   isOfficial?: boolean;
   courseLang?: 'pt' | 'en';
+  modKind?: 'course' | 'multiplayer';
+  ue5KitUrl?: string;
 }
 
 export interface ModComment {
@@ -164,6 +166,8 @@ export const OFFICIAL_STUDIO_MODS: CommunityModMeta[] = [
     createdAtMs: Date.UTC(2026, 11, 27),
     isOfficial: true,
     courseLang: 'pt',
+    modKind: 'course',
+    ue5KitUrl: getCourseStorageUrl('course/Paradiddle_Studio_UE5_Mod_Kit.zip'),
   },
   {
     id: 'official_course_vr_bundle_en',
@@ -191,6 +195,36 @@ export const OFFICIAL_STUDIO_MODS: CommunityModMeta[] = [
     createdAtMs: Date.UTC(2026, 11, 26),
     isOfficial: true,
     courseLang: 'en',
+    modKind: 'course',
+    ue5KitUrl: getCourseStorageUrl('course/Paradiddle_Studio_UE5_Mod_Kit.zip'),
+  },
+  {
+    id: 'official_multiplayer_vr_mod',
+    title: 'Mod Multiplayer Customizável VR — 5 Modos & 18 Regras (.pak)',
+    summary:
+      'Mod nativo UE 5.4 (ParadiddleWorkshop + HttpBlueprint) para partidas multiplayer customizáveis dentro do Paradiddle VR com placar ao vivo.',
+    description:
+      'Mod oficial Multiplayer Customizável para Paradiddle VR (Meta Quest 2/3/3S e PCVR)! Personalize como cada partida funciona escolhendo entre 5 modos (Batalha Pontuada, Sobrevivência com Vidas / Morte Súbita, Co-op Banda Unida com meta de precisão e pontos, Revezamento Passa-a-Baqueta por compassos e Duelo Livre de Rudimentos) e 18 regras configuráveis (vidas, handicap de dificuldade, velocidade 0.75×–1.50×, bônus Fire Mode, penalidade por erro e melhor de rodadas).\n\nO pacote inclui o Kit completo Unreal Engine 5.4 (ParadiddleWorkshop SDK · Chunk ID 21) com Blueprints HttpBlueprint, DataTables, texturas 1280px e scripts de 1 comando (build_mods.sh / build_mods.ps1) prontos para compilar o .pak nativo conectado diretamente à nossa API REST ao vivo.',
+    category: 'pak_env',
+    platforms: ['quest', 'pcvr'],
+    modVersion: '1.0.0',
+    installSubfolder: 'ParadiddleMultiplayer',
+    coverDataUrl: previewUrl('multiplayer-mod-1.svg'),
+    screenshots: [previewUrl('multiplayer-mod-1.svg'), previewUrl('multiplayer-mod-2.svg')],
+    fileName: 'Paradiddle_Studio_UE5_Mod_Kit.zip',
+    fileUrl: getCourseStorageUrl('course/Paradiddle_Studio_UE5_Mod_Kit.zip'),
+    fileSizeBytes: 3_633_095,
+    authorUid: 'official',
+    authorName: 'Paradiddle Studio',
+    authorPhoto: '',
+    downloads: 0,
+    commentCount: 0,
+    ratingAvg: 5.0,
+    ratingCount: 1,
+    createdAtMs: Date.UTC(2026, 11, 28),
+    isOfficial: true,
+    modKind: 'multiplayer',
+    ue5KitUrl: getCourseStorageUrl('course/Paradiddle_Studio_UE5_Mod_Kit.zip'),
   },
   {
     id: 'official_layout_rock_studio',

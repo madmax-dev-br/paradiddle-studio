@@ -19,6 +19,7 @@ export const ALLOWED_MOD_PLATFORMS = new Set(['quest', 'pcvr']);
 export const OFFICIAL_MOD_IDS = new Set([
   'official_course_vr_bundle',
   'official_course_vr_bundle_en',
+  'official_multiplayer_vr_mod',
   'official_layout_rock_studio',
   'official_layout_metal_pro',
   'official_layout_beginner_academy',
