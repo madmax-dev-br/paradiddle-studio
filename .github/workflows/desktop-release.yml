@@ -93,9 +93,12 @@ jobs:
           body: |
             ### Paradiddle Studio Quest Sync — 100% Nativo em Rust (Layout Idêntico ao Site)
 
-            - **Interface redesenhada com o mesmo layout do Paradiddle Studio Web:** barra lateral retrátil com indicador `#ff4d2e`, fontes oficiais embutidas (**Inter** + **JetBrains Mono**), cabeçalho editorial, filtros de gênero, ordenação, ícones vetoriais e cards de música idênticos aos da Comunidade.
-            - **100% Rust nativo** (`eframe`/`egui` + `rustls` + `zip` + `image`), sem Electron e sem Chromium: download ultraleve (~3.3 MB), abertura instantânea e consumo mínimo de RAM.
-            - Compatível com **Meta Quest 2, Quest 3, Quest 3S e PCVR** (`Documents/Paradiddle/Songs`).
+            - **Aba Mods & Salas completa com 6 Mods Oficiais embutidos (carregamento instantâneo + capas):**
+              - **Curso Completo de Bateria VR — 8 Semanas (Português & English)** com 24 aulas narradas no ElevenLabs + guia PAS PDF instalados direto no Quest 2/3/3S ou PCVR.
+              - **Mod Multiplayer Customizável VR — 6 Jogadores & 10 Cenários (.pak)** com download direto do Kit UE 5.4 e atalho para configurar os 10 cenários 3D no site.
+              - **3 Layouts Oficiais de Kit** (*Rock Estúdio*, *Metal Pro* e *Academia Iniciante*) + sincronizador de salas multiplayer por código de 6 dígitos.
+            - **100% Rust nativo** (`eframe`/`egui` + `rustls` + `zip` + `image`), sem Electron e sem Chromium: download ultraleve (~3.5 MB), abertura instantânea e consumo mínimo de RAM.
+            - Compatível com **Meta Quest 2, Quest 3, Quest 3S e PCVR** (`Documents/Paradiddle/`).
             - Bundle macOS assinado corretamente (`codesign --force --deep --sign -` validado com `--strict`).
 
             #### Nota para macOS (Gatekeeper)

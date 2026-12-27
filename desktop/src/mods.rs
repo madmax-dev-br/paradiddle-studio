@@ -23,6 +23,7 @@ const MAX_MOD_ZIP_BYTES: u64 = 180 * 1024 * 1024;
 const MAX_MOD_ZIP_ENTRIES: usize = 500;
 const COURSE_BUNDLE_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_Curso_VR_8_Semanas.zip?alt=media";
 const COURSE_BUNDLE_EN_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_VR_Drum_Course_8_Weeks_EN.zip?alt=media";
+const UE5_MOD_KIT_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_UE5_Mod_Kit.zip?alt=media";
 
 fn record_mod_download_url() -> String {
     format!("https://southamerica-east1-{FIREBASE_PROJECT}.cloudfunctions.net/recordModDownload")
@@ -61,6 +62,24 @@ pub fn official_studio_mods() -> Vec<CommunityMod> {
             file_url: Some(COURSE_BUNDLE_EN_URL.to_string()),
             file_name: "Paradiddle_Studio_VR_Drum_Course_8_Weeks_EN.zip".to_string(),
             file_size: 8_808_354,
+            downloads: 0,
+            rating_avg: 5.0,
+            rating_count: 1,
+            is_official: true,
+        },
+        CommunityMod {
+            id: "official_multiplayer_vr_mod".to_string(),
+            title: "Mod Multiplayer Customizável VR — 6 Jogadores & 10 Cenários (.pak)".to_string(),
+            summary: "Mod nativo UE 5.4 para até 6 bateristas simultâneos em 10 cenários 3D (Estádio, Festival, Espaço, Marte, Cyberpunk, Vulcão, Jazz, Aurora, Cânion e Synthwave).".to_string(),
+            description: "Baixa o Kit UE 5.4 (.pak Builder) pronto para compilar o mod nativo com 5 modos, 25 regras configuráveis e 10 arenas 3D via HttpBlueprint.".to_string(),
+            category: ModCategory::PakEnv,
+            version: "1.1.0".to_string(),
+            author_name: "Paradiddle Studio Oficial".to_string(),
+            platforms: vec!["quest".to_string(), "pcvr".to_string()],
+            cover_data_url: String::new(),
+            file_url: Some(UE5_MOD_KIT_URL.to_string()),
+            file_name: "Paradiddle_Studio_UE5_Mod_Kit.zip".to_string(),
+            file_size: 3_633_095,
             downloads: 0,
             rating_avg: 5.0,
             rating_count: 1,
@@ -231,15 +250,30 @@ fn parse_mod_doc(map: &serde_json::Map<String, Value>) -> CommunityMod {
 
 pub fn fetch_all_mods() -> Result<Vec<CommunityMod>, String> {
     let mut all = official_studio_mods();
-    let client = http_client(30)?;
+    let Ok(client) = http_client(15) else {
+        return Ok(all);
+    };
     let url = format!("{}/mods?pageSize=60", firestore_base());
     if let Ok(resp) = client.get(&url).send() {
         if resp.status().is_success() {
             if let Ok(body) = resp.json::<Value>() {
                 if let Some(docs) = body.get("documents").and_then(Value::as_array) {
                     for d in docs {
-                        let m = parse_mod_doc(&decode_fs_doc(d));
-                        if m.file_url.is_some() {
+                        let map = decode_fs_doc(d);
+                        let m = parse_mod_doc(&map);
+                        if let Some(existing) = all.iter_mut().find(|o| o.id == m.id) {
+                            existing.downloads = m.downloads;
+                            if m.rating_count > 0 {
+                                existing.rating_avg = m.rating_avg;
+                                existing.rating_count = m.rating_count;
+                            }
+                            continue;
+                        }
+                        let is_ready = map
+                            .get("ready")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(true);
+                        if is_ready && m.file_url.is_some() {
                             all.push(m);
                         }
                     }
@@ -631,6 +665,65 @@ pub fn install_mod_by_id<F: Fn(&str)>(
     target_mode: TargetMode,
     on_log: F,
 ) -> Result<String, String> {
+    // Special case: UE 5.4 Mod Builder Kit (Multiplayer + Academy .pak source kit) -> save & open in Downloads
+    if mod_id == "official_multiplayer_vr_mod" {
+        on_log("Baixando Kit UE 5.4 (.pak Builder — 6 Jogadores & 10 Cenários)...");
+        let client = http_client(180)?;
+        let resp = client
+            .get(UE5_MOD_KIT_URL)
+            .send()
+            .map_err(|e| format!("Falha ao baixar Kit UE 5.4: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Falha no download do Kit UE 5.4 (HTTP {}).", resp.status()));
+        }
+        let bytes = resp
+            .bytes()
+            .map_err(|e| format!("Erro lendo download do Kit UE 5.4: {e}"))?;
+
+        let dl_dir = directories::UserDirs::new()
+            .and_then(|u| u.download_dir().map(|p| p.to_path_buf()))
+            .or_else(|| directories::BaseDirs::new().map(|b| b.home_dir().join("Downloads")))
+            .unwrap_or_else(std::env::temp_dir);
+        let dest_dir = dl_dir.join("Paradiddle_Studio_UE5_Mod_Kit");
+        let _ = fs::create_dir_all(&dest_dir);
+        let zip_path = dest_dir.join("Paradiddle_Studio_UE5_Mod_Kit.zip");
+        fs::write(&zip_path, &bytes).map_err(|e| format!("Erro ao salvar Kit UE 5.4: {e}"))?;
+
+        on_log("Extraindo Kit UE 5.4 em Downloads...");
+        if let Ok(file) = fs::File::open(&zip_path) {
+            if let Ok(mut archive) = zip::ZipArchive::new(file) {
+                for i in 0..archive.len().min(MAX_MOD_ZIP_ENTRIES) {
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        if let Some(rel) = entry.enclosed_name().map(|p| p.to_path_buf()) {
+                            let out_p = dest_dir.join(rel);
+                            if entry.is_dir() {
+                                let _ = fs::create_dir_all(&out_p);
+                            } else {
+                                if let Some(parent) = out_p.parent() {
+                                    let _ = fs::create_dir_all(parent);
+                                }
+                                if let Ok(mut f) = fs::File::create(&out_p) {
+                                    let _ = io::copy(&mut entry, &mut f);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let _ = client
+            .post(record_mod_download_url())
+            .json(&json!({ "data": { "modId": mod_id } }))
+            .send();
+        let _ = open::that(&dest_dir);
+
+        return Ok(format!(
+            "Kit UE 5.4 (.pak Builder) salvo e aberto em {}! Rode build_mods.sh / build_mods.ps1 com Unreal Engine 5.4 para gerar o .pak.",
+            dest_dir.display()
+        ));
+    }
+
     // Official built-in drum layouts require zero download
     if let Some((fname, content)) = build_official_layout_json(mod_id) {
         on_log(&format!("Gerando layout oficial {fname}..."));
