@@ -123,6 +123,18 @@ def create_widget_bp(dest_dir: str, widget_name: str):
     unreal.log(f"[ParadiddleStudio] Created WidgetBlueprint {full_path}")
 
 
+def create_actor_bp(dest_dir: str, bp_name: str):
+    ensure_dir(dest_dir)
+    full_path = f"{dest_dir}/{bp_name}"
+    if editor_asset_lib.does_asset_exist(full_path):
+        return
+    factory = unreal.BlueprintFactory()
+    factory.set_editor_property("parent_class", unreal.Actor)
+    asset_tools.create_asset(bp_name, dest_dir, unreal.Blueprint, factory)
+    editor_asset_lib.save_asset(full_path)
+    unreal.log(f"[ParadiddleStudio] Created Arena Actor Blueprint {full_path}")
+
+
 def run():
     unreal.log("=== Paradiddle Studio UE 5.4 Mod Builder Starting ===")
 
@@ -138,7 +150,7 @@ def run():
     create_widget_bp(f"{acad_root}/UI", "WBP_AcademyMainMenu")
     create_widget_bp(f"{acad_root}/UI", "WBP_AcademySheetBoard")
 
-    # 2. ParadiddleMultiplayer Customizable Mod (Chunk ID = 21)
+    # 2. ParadiddleMultiplayer Customizable Mod (Chunk ID = 21 · 6 Players · 10 Arenas)
     mp_root = "/Game/ParadiddleMultiplayer"
     ensure_dir(mp_root)
     import_files(os.path.join(UE5_MODS_ROOT, "ParadiddleMultiplayer/Textures/*.png"), f"{mp_root}/Textures")
@@ -146,8 +158,26 @@ def run():
     create_manager_actor_bp(mp_root, "ParadiddleMultiplayerManagerActor")
     create_mod_data_asset(mp_root, "DA_ParadiddleMultiplayerMain")
     create_widget_bp(f"{mp_root}/UI", "WBP_MultiplayerLobby")
+    create_widget_bp(f"{mp_root}/UI", "WBP_MultiplayerArenaPicker")
     create_widget_bp(f"{mp_root}/UI", "WBP_MultiplayerRulesEditor")
     create_widget_bp(f"{mp_root}/UI", "WBP_MultiplayerLiveHUD")
+
+    # Scaffold 10 3D Multiplayer Arena Blueprints + Remote Drummer Slot Avatar
+    arena_bps = [
+        "BP_Arena_StadiumShow",
+        "BP_Arena_FestivalSunset",
+        "BP_Arena_DeepSpace",
+        "BP_Arena_MarsOutpost",
+        "BP_Arena_CyberpunkRooftop",
+        "BP_Arena_VolcanoObsidian",
+        "BP_Arena_JazzClub",
+        "BP_Arena_NordicAurora",
+        "BP_Arena_DesertCanyon",
+        "BP_Arena_SynthwaveGrid",
+        "BP_RemoteDrummerSlot",
+    ]
+    for bp_name in arena_bps:
+        create_actor_bp(f"{mp_root}/Arenas", bp_name)
 
     editor_asset_lib.save_directory("/Game/ParadiddleAcademy", only_if_is_dirty=False, recursive=True)
     editor_asset_lib.save_directory("/Game/ParadiddleMultiplayer", only_if_is_dirty=False, recursive=True)

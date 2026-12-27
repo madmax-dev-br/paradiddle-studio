@@ -23,6 +23,22 @@ export type VrMatchMode =
   | 'relay_tag'
   | 'free_jam_duel';
 
+export type VrArenaId =
+  | 'stadium_show'
+  | 'festival_sunset'
+  | 'deep_space_station'
+  | 'mars_outpost'
+  | 'cyberpunk_rooftop'
+  | 'volcano_obsidian'
+  | 'jazz_club_lounge'
+  | 'nordic_aurora'
+  | 'desert_canyon'
+  | 'synthwave_grid';
+
+export type VrStageFormation = 'semicircle' | 'face_off' | 'concert_line' | 'circle_360';
+export type VrLightingMood = 'auto' | 'neon_pulse' | 'gold_concert' | 'crimson_metal' | 'arctic_ice';
+export type VrTimeOfDay = 'auto' | 'day' | 'sunset' | 'night';
+
 export interface CustomMatchRules {
   matchMode: VrMatchMode;
   lives: number; // 1..20 (used in survival & optional coop)
@@ -42,8 +58,16 @@ export interface CustomMatchRules {
   comboWeight: number; // 0..100
   streakResetPenalty: number; // 0..500 pts subtracted on miss
   syncCountdownSec: number; // 3..10
-  maxPlayers: number; // 2..8
+  maxPlayers: number; // 2..6 simultaneous drummers
   allowMidJoin: boolean;
+  // Stage & 3D VR Environment customization (10 arenas + stage FX)
+  arenaId: VrArenaId;
+  stageFormation: VrStageFormation;
+  lightingMood: VrLightingMood;
+  timeOfDay: VrTimeOfDay;
+  stageFxPyro: boolean;
+  stageFxLasers: boolean;
+  crowdIntensity: number; // 0..100
 }
 
 export const DEFAULT_CUSTOM_RULES: CustomMatchRules = {
@@ -65,8 +89,15 @@ export const DEFAULT_CUSTOM_RULES: CustomMatchRules = {
   comboWeight: 20,
   streakResetPenalty: 0,
   syncCountdownSec: 5,
-  maxPlayers: 8,
+  maxPlayers: 6,
   allowMidJoin: true,
+  arenaId: 'stadium_show',
+  stageFormation: 'semicircle',
+  lightingMood: 'auto',
+  timeOfDay: 'auto',
+  stageFxPyro: true,
+  stageFxLasers: true,
+  crowdIntensity: 85,
 };
 
 const VALID_MODES = new Set<VrMatchMode>([
@@ -76,6 +107,32 @@ const VALID_MODES = new Set<VrMatchMode>([
   'relay_tag',
   'free_jam_duel',
 ]);
+const VALID_ARENAS = new Set<VrArenaId>([
+  'stadium_show',
+  'festival_sunset',
+  'deep_space_station',
+  'mars_outpost',
+  'cyberpunk_rooftop',
+  'volcano_obsidian',
+  'jazz_club_lounge',
+  'nordic_aurora',
+  'desert_canyon',
+  'synthwave_grid',
+]);
+const VALID_FORMATIONS = new Set<VrStageFormation>([
+  'semicircle',
+  'face_off',
+  'concert_line',
+  'circle_360',
+]);
+const VALID_LIGHTING = new Set<VrLightingMood>([
+  'auto',
+  'neon_pulse',
+  'gold_concert',
+  'crimson_metal',
+  'arctic_ice',
+]);
+const VALID_TIME_OF_DAY = new Set<VrTimeOfDay>(['auto', 'day', 'sunset', 'night']);
 const VALID_DIFFS = new Set(['Easy', 'Medium', 'Hard', 'Expert']);
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
@@ -117,6 +174,24 @@ function normalizeRules(raw: unknown, base: CustomMatchRules = DEFAULT_CUSTOM_RU
   const rawBestOf = Math.round(clampNum(obj.bestOfRounds, 1, 5, base.bestOfRounds));
   const bestOfRounds = rawBestOf <= 1 ? 1 : rawBestOf <= 3 ? 3 : 5;
 
+  const arenaId =
+    typeof obj.arenaId === 'string' && VALID_ARENAS.has(obj.arenaId as VrArenaId)
+      ? (obj.arenaId as VrArenaId)
+      : base.arenaId;
+  const stageFormation =
+    typeof obj.stageFormation === 'string' &&
+    VALID_FORMATIONS.has(obj.stageFormation as VrStageFormation)
+      ? (obj.stageFormation as VrStageFormation)
+      : base.stageFormation;
+  const lightingMood =
+    typeof obj.lightingMood === 'string' && VALID_LIGHTING.has(obj.lightingMood as VrLightingMood)
+      ? (obj.lightingMood as VrLightingMood)
+      : base.lightingMood;
+  const timeOfDay =
+    typeof obj.timeOfDay === 'string' && VALID_TIME_OF_DAY.has(obj.timeOfDay as VrTimeOfDay)
+      ? (obj.timeOfDay as VrTimeOfDay)
+      : base.timeOfDay;
+
   return {
     matchMode,
     lives,
@@ -145,8 +220,15 @@ function normalizeRules(raw: unknown, base: CustomMatchRules = DEFAULT_CUSTOM_RU
     comboWeight: Math.round(clampNum(obj.comboWeight, 0, 100, base.comboWeight)),
     streakResetPenalty: Math.round(clampNum(obj.streakResetPenalty, 0, 500, base.streakResetPenalty)),
     syncCountdownSec: Math.round(clampNum(obj.syncCountdownSec, 3, 10, base.syncCountdownSec)),
-    maxPlayers: Math.round(clampNum(obj.maxPlayers, 2, 8, base.maxPlayers)),
+    maxPlayers: Math.round(clampNum(obj.maxPlayers, 2, 6, base.maxPlayers)),
     allowMidJoin: obj.allowMidJoin === undefined ? base.allowMidJoin : Boolean(obj.allowMidJoin),
+    arenaId,
+    stageFormation,
+    lightingMood,
+    timeOfDay,
+    stageFxPyro: obj.stageFxPyro === undefined ? base.stageFxPyro : Boolean(obj.stageFxPyro),
+    stageFxLasers: obj.stageFxLasers === undefined ? base.stageFxLasers : Boolean(obj.stageFxLasers),
+    crowdIntensity: Math.round(clampNum(obj.crowdIntensity, 0, 100, base.crowdIntensity)),
   };
 }
 
@@ -212,8 +294,9 @@ function buildCompactRoomState(
 ) {
   const rules = normalizeRules(roomData.rules);
   const players = playerDocs
-    .map((p) => ({
+    .map((p, idx) => ({
       playerId: String(p.playerId || ''),
+      slotIndex: Number.isFinite(Number(p.slotIndex)) ? Math.max(0, Math.min(5, Number(p.slotIndex))) : idx % 6,
       displayName: String(p.displayName || 'Drummer'),
       platform: String(p.platform || 'quest'),
       difficulty: String(p.difficulty || 'Expert'),
@@ -407,6 +490,7 @@ export async function handleVrMultiplayerHttp(db: Firestore, req: Request, res: 
       };
       const hostPlayerDoc = {
         playerId: hostPlayerId,
+        slotIndex: 0,
         displayName: hostName,
         platform,
         difficulty,
@@ -496,8 +580,27 @@ export async function handleVrMultiplayerHttp(db: Firestore, req: Request, res: 
           ? String(rData.difficulty || 'Expert')
           : requestedDiff;
 
+        const usedSlots = new Set<number>(
+          playersSnap.docs
+            .filter((d) => d.id !== playerId)
+            .map((d) => Number(d.data()?.slotIndex))
+            .filter((n) => Number.isFinite(n)),
+        );
+        let assignedSlot = selfSnap.exists && Number.isFinite(Number(selfSnap.data()?.slotIndex))
+          ? Number(selfSnap.data()?.slotIndex)
+          : 0;
+        if (!selfSnap.exists || usedSlots.has(assignedSlot)) {
+          for (let s = 0; s < 6; s++) {
+            if (!usedSlots.has(s)) {
+              assignedSlot = s;
+              break;
+            }
+          }
+        }
+
         const pData = {
           playerId,
+          slotIndex: assignedSlot,
           displayName,
           platform,
           difficulty: effectiveDiff,

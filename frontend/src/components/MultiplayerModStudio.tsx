@@ -29,6 +29,19 @@ import {
 } from 'lucide-react';
 import { User } from '../firebase/config';
 import { CommunitySongMeta, listCommunitySongs } from '../firebase/communityService';
+import {
+  getArenaById,
+  LIGHTING_MOOD_META,
+  MAX_SIMULTANEOUS_PLAYERS,
+  MULTIPLAYER_ARENAS,
+  PLAYER_SLOT_COLORS,
+  STAGE_FORMATION_META,
+  VrArenaId,
+  VrLightingMood,
+  VrStageFormation,
+  VrTimeOfDay,
+} from '../data/multiplayerArenas';
+import { MultiplayerArena3D } from './MultiplayerArena3D';
 
 export const VR_MULTIPLAYER_API_BASE =
   'https://southamerica-east1-paradiddle-studio.cloudfunctions.net/vrMultiplayer';
@@ -61,10 +74,18 @@ export interface CustomMatchRules {
   syncCountdownSec: number;
   maxPlayers: number;
   allowMidJoin: boolean;
+  arenaId: VrArenaId;
+  stageFormation: VrStageFormation;
+  lightingMood: VrLightingMood;
+  timeOfDay: VrTimeOfDay;
+  stageFxPyro: boolean;
+  stageFxLasers: boolean;
+  crowdIntensity: number;
 }
 
 interface VrRoomPlayer {
   playerId: string;
+  slotIndex: number;
   displayName: string;
   platform: string;
   difficulty: string;
@@ -146,8 +167,15 @@ const DEFAULT_RULES: CustomMatchRules = {
   comboWeight: 20,
   streakResetPenalty: 0,
   syncCountdownSec: 5,
-  maxPlayers: 8,
+  maxPlayers: MAX_SIMULTANEOUS_PLAYERS,
   allowMidJoin: true,
+  arenaId: 'stadium_show',
+  stageFormation: 'semicircle',
+  lightingMood: 'auto',
+  timeOfDay: 'auto',
+  stageFxPyro: true,
+  stageFxLasers: true,
+  crowdIntensity: 85,
 };
 
 const MATCH_MODE_META: Record<
@@ -199,15 +227,15 @@ const MATCH_MODE_META: Record<
 const PRESETS: RulePreset[] = [
   {
     id: 'score_attack_classic',
-    title: 'Batalha Pontuada Clássica',
-    subtitle: 'Handicap equilibrado · Fire Mode 1.25× · Melhor de 3',
-    badge: 'Clássico',
-    rules: { ...DEFAULT_RULES },
+    title: 'Batalha Pontuada · Estádio',
+    subtitle: 'Arena Rock Stadium · Até 6 jogadores · Fire Mode 1.25×',
+    badge: 'Show',
+    rules: { ...DEFAULT_RULES, arenaId: 'stadium_show', stageFormation: 'semicircle' },
   },
   {
     id: 'survival_5_lives',
-    title: 'Sobrevivência (5 Vidas)',
-    subtitle: '5 erros = eliminado · Precisão mín. 70% · -150 pts/erro',
+    title: 'Sobrevivência · Vulcão (5 Vidas)',
+    subtitle: 'Caldeira Vulcânica · 5 erros = fora · Precisão mín. 70%',
     badge: 'Eliminação',
     rules: {
       ...DEFAULT_RULES,
@@ -222,12 +250,15 @@ const PRESETS: RulePreset[] = [
       accuracyWeight: 20,
       comboWeight: 10,
       streakResetPenalty: 150,
+      arenaId: 'volcano_obsidian',
+      stageFormation: 'circle_360',
+      lightingMood: 'crimson_metal',
     },
   },
   {
     id: 'sudden_death_1_life',
-    title: 'Morte Súbita (1 Erro = Fora)',
-    subtitle: '1 única vida · Velocidade 1.10× · Melhor de 3 rodadas',
+    title: 'Morte Súbita · Colônia em Marte',
+    subtitle: 'Marte (1 erro = fora) · 3 vs 3 · Velocidade 1.10×',
     badge: 'Hardcore',
     rules: {
       ...DEFAULT_RULES,
@@ -243,12 +274,14 @@ const PRESETS: RulePreset[] = [
       accuracyWeight: 50,
       comboWeight: 30,
       streakResetPenalty: 500,
+      arenaId: 'mars_outpost',
+      stageFormation: 'face_off',
     },
   },
   {
     id: 'coop_band_90',
-    title: 'Co-op Banda Unida (Meta 90%)',
-    subtitle: '10 vidas do time · Meta 90% precisão e 250k pts',
+    title: 'Co-op Banda · Festival Pôr do Sol',
+    subtitle: 'Festival ao Ar Livre · 10 vidas do time · Meta 90%',
     badge: 'Co-op',
     rules: {
       ...DEFAULT_RULES,
@@ -261,28 +294,33 @@ const PRESETS: RulePreset[] = [
       fireModeBonusMultiplier: 1.35,
       accuracyWeight: 50,
       comboWeight: 25,
+      arenaId: 'festival_sunset',
+      stageFormation: 'concert_line',
     },
   },
   {
     id: 'relay_tag_8bars',
-    title: 'Revezamento 8 Compassos',
-    subtitle: 'Passa a baqueta a cada 8 compassos · Até 4 bateristas',
-    badge: 'Tag-Team',
+    title: 'Revezamento · Estação Espacial',
+    subtitle: 'Espaço Profundo · Passa a baqueta a cada 8 compassos',
+    badge: 'Espaço',
     rules: {
       ...DEFAULT_RULES,
       matchMode: 'relay_tag',
       relayBars: 8,
       bestOfRounds: 1,
-      maxPlayers: 4,
+      maxPlayers: 6,
       accuracyWeight: 40,
       comboWeight: 25,
+      arenaId: 'deep_space_station',
+      stageFormation: 'circle_360',
+      stageFxPyro: false,
     },
   },
   {
     id: 'free_jam_duel_60s',
-    title: 'Duelo Livre de Rudimentos (60s)',
-    subtitle: 'Sem música fixa · 60 segundos · Melhor de 3',
-    badge: 'Livre',
+    title: 'Duelo Livre · Cyberpunk Neon',
+    subtitle: 'Cobertura Cyberpunk sob Chuva · 60s · Melhor de 3',
+    badge: 'Cyberpunk',
     rules: {
       ...DEFAULT_RULES,
       matchMode: 'free_jam_duel',
@@ -293,6 +331,9 @@ const PRESETS: RulePreset[] = [
       accuracyWeight: 50,
       comboWeight: 50,
       syncCountdownSec: 4,
+      arenaId: 'cyberpunk_rooftop',
+      stageFormation: 'face_off',
+      lightingMood: 'neon_pulse',
     },
   },
 ];
@@ -636,12 +677,182 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
     target: 'builder' | 'live',
   ) => {
     const modeInfo = MATCH_MODE_META[current.matchMode];
+    const selectedArena = getArenaById(current.arenaId);
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
+        {/* 10 Epic VR Arenas & Stage Customization */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider">
+              1. Cenário 3D &amp; Ambiente da Arena VR (10 Cenários · Até 6 Jogadores)
+            </div>
+            <span className="text-[10px] font-mono text-zinc-400">
+              {selectedArena.namePt} · {selectedArena.acousticProfile}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+            {MULTIPLAYER_ARENAS.map((a) => {
+              const active = current.arenaId === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => updateRule(target, 'arenaId', a.id)}
+                  className={`rounded-lg border overflow-hidden text-left transition cursor-pointer ${
+                    active
+                      ? 'border-[#ff4d2e] ring-1 ring-[#ff4d2e] bg-[#18181c]'
+                      : 'border-white/[0.08] hover:border-white/25 bg-[#09090b]'
+                  }`}
+                >
+                  <div
+                    className="h-11 px-2 py-1.5 flex flex-col justify-between relative"
+                    style={{
+                      background: `linear-gradient(155deg, ${a.skyTop} 0%, ${a.skyHorizon} 75%, ${a.primaryAccent} 100%)`,
+                    }}
+                  >
+                    <span className="self-start px-1.5 py-0.2 rounded bg-black/65 text-[9px] font-mono text-zinc-100">
+                      {a.category}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <span
+                        className="w-2 h-2 rounded-full border border-white/40"
+                        style={{ backgroundColor: a.primaryAccent }}
+                      />
+                      <span
+                        className="w-2 h-2 rounded-full border border-white/40"
+                        style={{ backgroundColor: a.secondaryAccent }}
+                      />
+                    </div>
+                  </div>
+                  <div className="p-2">
+                    <div className="text-[11px] font-semibold text-zinc-100 line-clamp-1">
+                      {a.namePt}
+                    </div>
+                    <div className="text-[9px] text-zinc-400 line-clamp-2 mt-0.5 leading-snug">
+                      {a.shortDesc}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Stage Formation, Lighting Mood, Time of Day & Stage FX */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 space-y-2.5">
+              <div className="text-[11px] font-semibold text-zinc-200">
+                Formação dos 6 Bateristas no Palco
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(Object.keys(STAGE_FORMATION_META) as VrStageFormation[]).map((f) => {
+                  const fm = STAGE_FORMATION_META[f];
+                  const active = current.stageFormation === f;
+                  return (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => updateRule(target, 'stageFormation', f)}
+                      className={`p-2 rounded-md border text-left transition cursor-pointer ${
+                        active
+                          ? 'bg-zinc-100 text-zinc-950 border-white font-semibold'
+                          : 'bg-[#111114] border-white/[0.08] text-zinc-300 hover:border-white/20'
+                      }`}
+                    >
+                      <div className="text-[11px]">{fm.short}</div>
+                      <div
+                        className={`text-[9px] mt-0.5 ${
+                          active ? 'text-zinc-700 font-normal' : 'text-zinc-500'
+                        }`}
+                      >
+                        {fm.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-[#09090b] border border-white/[0.07] p-3 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[10px] text-zinc-400">Paleta de Luzes DMX</span>
+                  <select
+                    value={current.lightingMood}
+                    onChange={(e) =>
+                      updateRule(target, 'lightingMood', e.target.value as VrLightingMood)
+                    }
+                    className="w-full px-2 py-1.5 rounded bg-[#111114] border border-white/[0.08] text-[11px] text-zinc-100 focus:outline-none"
+                  >
+                    {(Object.keys(LIGHTING_MOOD_META) as VrLightingMood[]).map((lm) => (
+                      <option key={lm} value={lm}>
+                        {LIGHTING_MOOD_META[lm].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="space-y-1">
+                  <span className="text-[10px] text-zinc-400">Horário / Céu</span>
+                  <select
+                    value={current.timeOfDay}
+                    onChange={(e) =>
+                      updateRule(target, 'timeOfDay', e.target.value as VrTimeOfDay)
+                    }
+                    className="w-full px-2 py-1.5 rounded bg-[#111114] border border-white/[0.08] text-[11px] text-zinc-100 focus:outline-none"
+                  >
+                    <option value="auto">Padrão do Cenário</option>
+                    <option value="day">Dia Aberto</option>
+                    <option value="sunset">Pôr do Sol</option>
+                    <option value="night">Noite / Show</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <div className="flex justify-between text-[10px]">
+                  <span className="text-zinc-400">Energia do Público / Plateia VR</span>
+                  <span className="font-mono text-zinc-200">{current.crowdIntensity}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={current.crowdIntensity}
+                  onChange={(e) => updateRule(target, 'crowdIntensity', Number(e.target.value))}
+                  className="w-full accent-[#ff4d2e]"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-zinc-300">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={current.stageFxLasers}
+                    onChange={(e) => updateRule(target, 'stageFxLasers', e.target.checked)}
+                    className="accent-[#ff4d2e] w-3.5 h-3.5"
+                  />
+                  <span>Lasers DMX ao Ritmo</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={current.stageFxPyro}
+                    onChange={(e) => updateRule(target, 'stageFxPyro', e.target.checked)}
+                    className="accent-[#ff4d2e] w-3.5 h-3.5"
+                  />
+                  <span>Pirotecnia &amp; Chamas</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* 5 Match Mode Cards */}
         <div className="space-y-2">
           <div className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider">
-            1. Modo de Partida no VR
+            2. Modo de Partida no VR
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {(Object.keys(MATCH_MODE_META) as VrMatchMode[]).map((m) => {
@@ -675,10 +886,10 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
           </div>
         </div>
 
-        {/* Dynamic Custom Rules Grid (All 18 Customizable Parameters) */}
+        {/* Dynamic Custom Rules Grid (All Customizable Parameters) */}
         <div className="space-y-2">
           <div className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider">
-            2. Personalizar Regras da Partida
+            3. Personalizar Regras da Partida
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Lives & Elimination Block */}
@@ -966,13 +1177,13 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
                 <label className="block space-y-1">
                   <div className="flex justify-between text-[10px]">
                     <span className="text-zinc-400">Máx. Jogadores</span>
-                    <span className="font-mono text-zinc-200">{current.maxPlayers}</span>
+                    <span className="font-mono text-zinc-200">{current.maxPlayers} / 6</span>
                   </div>
                   <input
                     type="range"
                     min={2}
-                    max={8}
-                    value={current.maxPlayers}
+                    max={MAX_SIMULTANEOUS_PLAYERS}
+                    value={Math.min(MAX_SIMULTANEOUS_PLAYERS, current.maxPlayers)}
                     onChange={(e) => updateRule(target, 'maxPlayers', Number(e.target.value))}
                     className="w-full accent-[#ff4d2e]"
                   />
@@ -1159,6 +1370,12 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
 
             {/* Active Rules Summary Chips */}
             <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+              <span className="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/35 text-purple-200">
+                Cenário: {getArenaById(room.rules.arenaId).namePt}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-200">
+                Palco: {STAGE_FORMATION_META[room.rules.stageFormation]?.short || 'Semicírculo'}
+              </span>
               {(room.rules.matchMode === 'survival' || room.rules.matchMode === 'coop_target') && (
                 <span className="px-2 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 text-rose-200">
                   {room.rules.suddenDeath ? '☠ Morte Súbita (1 vida)' : `❤ ${room.rules.lives} vidas`}
@@ -1268,6 +1485,35 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Live 3D Multiplayer Arena Stage (up to 6 real-time animated drummer slots) */}
+          <MultiplayerArena3D
+            arenaId={editingLiveRules ? liveRulesDraft.arenaId : room.rules.arenaId}
+            formation={editingLiveRules ? liveRulesDraft.stageFormation : room.rules.stageFormation}
+            maxPlayers={editingLiveRules ? liveRulesDraft.maxPlayers : room.rules.maxPlayers}
+            lightingMood={editingLiveRules ? liveRulesDraft.lightingMood : room.rules.lightingMood}
+            timeOfDay={editingLiveRules ? liveRulesDraft.timeOfDay : room.rules.timeOfDay}
+            fxPyro={editingLiveRules ? liveRulesDraft.stageFxPyro : room.rules.stageFxPyro}
+            fxLasers={editingLiveRules ? liveRulesDraft.stageFxLasers : room.rules.stageFxLasers}
+            crowdIntensity={
+              editingLiveRules ? liveRulesDraft.crowdIntensity : room.rules.crowdIntensity
+            }
+            bpm={room.bpm}
+            players={players.map((p, i) => ({
+              playerId: p.playerId,
+              slotIndex: Number.isFinite(p.slotIndex) ? p.slotIndex : i % 6,
+              displayName: p.displayName,
+              platform: p.platform,
+              difficulty: p.difficulty,
+              effectiveScore: p.effectiveScore,
+              accuracy: p.accuracy,
+              isFireMode: p.isFireMode,
+              eliminated: p.eliminated,
+              isRelayTurn:
+                room.rules.matchMode === 'relay_tag' && team.activeRelayPlayerId === p.playerId,
+            }))}
+            compact
+          />
 
           {/* Live Host Rules Editor Drawer */}
           {isHost && editingLiveRules && (
@@ -1408,6 +1654,14 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{
+                              backgroundColor:
+                                PLAYER_SLOT_COLORS[(p.slotIndex ?? idx) % PLAYER_SLOT_COLORS.length],
+                            }}
+                            title={`Slot ${(p.slotIndex ?? idx) + 1}`}
+                          />
                           <span className="text-xs font-semibold text-zinc-100 truncate">
                             {p.displayName}
                           </span>
@@ -1543,7 +1797,9 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
               <span>Configurador de Partida Multiplayer VR</span>
             </h1>
             <p className="text-xs text-zinc-400 max-w-2xl">
-              Personalize exatamente como a partida vai funcionar dentro do Paradiddle VR (5 modos e 18 regras) e gere o código de 6 dígitos para conectar os headsets via{' '}
+              Personalize até <b className="text-zinc-200">6 bateristas simultâneos</b> em{' '}
+              <b className="text-zinc-200">10 cenários 3D</b> (Estádio, Festival, Espaço, Marte,
+              Cyberpunk, Vulcão, Jazz, Aurora, Cânion e Synthwave) com 5 modos e regras completas via{' '}
               <span className="font-mono text-zinc-300">HttpBlueprint</span>.
             </p>
           </div>
@@ -1580,6 +1836,19 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
             </pre>
           </div>
         )}
+
+        {/* Live Interactive 3D Preview of the Selected Arena & 6 Drummer Slots */}
+        <MultiplayerArena3D
+          arenaId={rules.arenaId}
+          formation={rules.stageFormation}
+          maxPlayers={rules.maxPlayers}
+          lightingMood={rules.lightingMood}
+          timeOfDay={rules.timeOfDay}
+          fxPyro={rules.stageFxPyro}
+          fxLasers={rules.stageFxLasers}
+          crowdIntensity={rules.crowdIntensity}
+          bpm={customBpm}
+        />
 
         {/* Quick 1-Click Presets (matching DT_MultiplayerPresets.json) */}
         <div className="space-y-2">
@@ -1625,7 +1894,7 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
             {/* Room Identity & Song Selection */}
             <div className="pt-4 border-t border-white/[0.07] space-y-3">
               <div className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider">
-                3. Detalhes da Sala &amp; Faixa
+                4. Detalhes da Sala &amp; Faixa
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1">
@@ -1784,10 +2053,10 @@ export const MultiplayerModStudio: React.FC<MultiplayerModStudioProps> = ({
               </div>
               <ol className="list-decimal pl-4 space-y-1.5 leading-relaxed">
                 <li>
-                  Configure os 5 modos e 18 regras aqui (ou direto no painel 3D dentro do mod VR).
+                  Configure os 10 cenários 3D, formação de palco, 5 modos e regras aqui (ou direto no painel 3D dentro do mod VR).
                 </li>
                 <li>
-                  Compartilhe o código de 6 dígitos com até 8 bateristas (Quest 2/3/3S e PCVR).
+                  Compartilhe o código de 6 dígitos com até 6 bateristas simultâneos (Quest 2/3/3S e PCVR).
                 </li>
                 <li>
                   O mod <span className="font-mono text-zinc-200">ParadiddleMultiplayer.pak</span>{' '}

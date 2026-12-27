@@ -200,14 +200,14 @@ export const OFFICIAL_STUDIO_MODS: CommunityModMeta[] = [
   },
   {
     id: 'official_multiplayer_vr_mod',
-    title: 'Mod Multiplayer Customizável VR — 5 Modos & 18 Regras (.pak)',
+    title: 'Mod Multiplayer Customizável VR — 6 Jogadores & 10 Cenários (.pak)',
     summary:
-      'Mod nativo UE 5.4 (ParadiddleWorkshop + HttpBlueprint) para partidas multiplayer customizáveis dentro do Paradiddle VR com placar ao vivo.',
+      'Mod nativo UE 5.4 para até 6 bateristas simultâneos em 10 cenários 3D (Estádio, Festival, Espaço, Marte, Cyberpunk, Vulcão, Jazz, Aurora, Cânion e Synthwave).',
     description:
-      'Mod oficial Multiplayer Customizável para Paradiddle VR (Meta Quest 2/3/3S e PCVR)! Personalize como cada partida funciona escolhendo entre 5 modos (Batalha Pontuada, Sobrevivência com Vidas / Morte Súbita, Co-op Banda Unida com meta de precisão e pontos, Revezamento Passa-a-Baqueta por compassos e Duelo Livre de Rudimentos) e 18 regras configuráveis (vidas, handicap de dificuldade, velocidade 0.75×–1.50×, bônus Fire Mode, penalidade por erro e melhor de rodadas).\n\nO pacote inclui o Kit completo Unreal Engine 5.4 (ParadiddleWorkshop SDK · Chunk ID 21) com Blueprints HttpBlueprint, DataTables, texturas 1280px e scripts de 1 comando (build_mods.sh / build_mods.ps1) prontos para compilar o .pak nativo conectado diretamente à nossa API REST ao vivo.',
+      'Mod oficial Multiplayer Customizável para Paradiddle VR (Meta Quest 2/3/3S e PCVR)! Jogue com até 6 bateristas simultâneos e escolha entre 10 cenários 3D customizáveis (Arena Rock Stadium, Festival ao Ar Livre, Estação Orbital no Espaço, Colônia em Marte, Cobertura Cyberpunk Neon, Caldeira Vulcânica, Clube de Jazz, Fiorde Ártico com Aurora Boreal, Deserto Red Rock e Horizonte Synthwave 80s), com 4 formações de palco (Semicírculo, 3 vs 3, Linha de Show e Arena 360°), luzes DMX, pirotecnia e clima.\n\nPersonalize também as regras de cada partida entre 5 modos (Batalha Pontuada, Sobrevivência / Morte Súbita, Co-op Banda Unida, Revezamento Passa-a-Baqueta e Duelo Livre de Rudimentos) e 25 parâmetros configuráveis. O pacote traz o Kit completo Unreal Engine 5.4 (ParadiddleWorkshop SDK · Chunk ID 21) com DataTables dos 10 cenários, Blueprints HttpBlueprint e scripts de 1 comando prontos para compilar o .pak nativo.',
     category: 'pak_env',
     platforms: ['quest', 'pcvr'],
-    modVersion: '1.0.0',
+    modVersion: '1.1.0',
     installSubfolder: 'ParadiddleMultiplayer',
     coverDataUrl: previewUrl('multiplayer-mod-1.svg'),
     screenshots: [previewUrl('multiplayer-mod-1.svg'), previewUrl('multiplayer-mod-2.svg')],

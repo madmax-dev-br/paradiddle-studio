@@ -1,0 +1,2452 @@
+[
+  {
+    "Name": "stadium_show",
+    "ArenaIndex": 1,
+    "TitlePT": "Arena Rock Stadium",
+    "TitleEN": "Rock Stadium Show",
+    "Category": "Show",
+    "DescriptionPT": "Estádio lotado com torres de PA, telão LED gigante, holofotes DMX e pirotecnia.",
+    "AcousticProfile": "Stadium Reverb · 2.4s · Crowd Ambience",
+    "SkyTopHex": "#050712",
+    "SkyHorizonHex": "#1a1230",
+    "FogHex": "#120d22",
+    "PrimaryAccentHex": "#ff4d2e",
+    "SecondaryAccentHex": "#38bdf8",
+    "FloorHex": "#14141a",
+    "DefaultTimeOfDay": "night",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_StadiumShow",
+    "WeatherLabel": "",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "festival_sunset",
+    "ArenaIndex": 2,
+    "TitlePT": "Festival ao Ar Livre",
+    "TitleEN": "Open-Air Sunset Festival",
+    "Category": "Área Aberta",
+    "DescriptionPT": "Palco aberto gigante entre colinas no pôr do sol dourado com bandeiras e brisa.",
+    "AcousticProfile": "Open-Air Slapback · 1.2s · Festival Crowd",
+    "SkyTopHex": "#1c1847",
+    "SkyHorizonHex": "#f97316",
+    "FogHex": "#5c2d23",
+    "PrimaryAccentHex": "#fb923c",
+    "SecondaryAccentHex": "#facc15",
+    "FloorHex": "#221c18",
+    "DefaultTimeOfDay": "sunset",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_FestivalSunset",
+    "WeatherLabel": "",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "deep_space_station",
+    "ArenaIndex": 3,
+    "TitlePT": "Estação Orbital no Espaço",
+    "TitleEN": "Deep Space Orbital Deck",
+    "Category": "Espaço",
+    "DescriptionPT": "Deck panorâmico de vidro e titânio em órbita da Terra com estrelas 360° e gravidade zero.",
+    "AcousticProfile": "Sci-Fi Chamber · 1.8s · Orbital Hum",
+    "SkyTopHex": "#02030a",
+    "SkyHorizonHex": "#08172e",
+    "FogHex": "#040a18",
+    "PrimaryAccentHex": "#38bdf8",
+    "SecondaryAccentHex": "#a855f7",
+    "FloorHex": "#121926",
+    "DefaultTimeOfDay": "night",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_DeepSpace",
+    "WeatherLabel": "",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "mars_outpost",
+    "ArenaIndex": 4,
+    "TitlePT": "Colônia em Marte",
+    "TitleEN": "Mars Red Crater Outpost",
+    "Category": "Planeta",
+    "DescriptionPT": "Platô vermelho marciano com domos geodésicos, poeira ao vento e as luas Fobos e Deimos.",
+    "AcousticProfile": "Thin Atmosphere · 1.5s · Martian Wind",
+    "SkyTopHex": "#36130b",
+    "SkyHorizonHex": "#c2512b",
+    "FogHex": "#692a18",
+    "PrimaryAccentHex": "#f97316",
+    "SecondaryAccentHex": "#fbbf24",
+    "FloorHex": "#592517",
+    "DefaultTimeOfDay": "sunset",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_MarsOutpost",
+    "WeatherLabel": "Poeira Marciana",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "cyberpunk_rooftop",
+    "ArenaIndex": 5,
+    "TitlePT": "Cobertura Cyberpunk Neon",
+    "TitleEN": "Cyberpunk Neon Rooftop",
+    "Category": "Show",
+    "DescriptionPT": "Heliponto sob chuva no topo de arranha-céus cercado de hologramas e lasers neon.",
+    "AcousticProfile": "Urban Echo · 1.6s · Rain & City",
+    "SkyTopHex": "#070414",
+    "SkyHorizonHex": "#2a0b3d",
+    "FogHex": "#160926",
+    "PrimaryAccentHex": "#ec4899",
+    "SecondaryAccentHex": "#06b6d4",
+    "FloorHex": "#111119",
+    "DefaultTimeOfDay": "night",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_CyberpunkRooftop",
+    "WeatherLabel": "Chuva Neon",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "volcano_obsidian",
+    "ArenaIndex": 6,
+    "TitlePT": "Caldeira Vulcânica",
+    "TitleEN": "Obsidian Volcano Caldera",
+    "Category": "Extremo",
+    "DescriptionPT": "Ilha de basalto negro sobre rios de lava incandescente com faíscas subindo no ar.",
+    "AcousticProfile": "Cavernous Metal · 2.6s · Magma Rumble",
+    "SkyTopHex": "#160505",
+    "SkyHorizonHex": "#7c1d10",
+    "FogHex": "#360c07",
+    "PrimaryAccentHex": "#ef4444",
+    "SecondaryAccentHex": "#f59e0b",
+    "FloorHex": "#191416",
+    "DefaultTimeOfDay": "night",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_VolcanoObsidian",
+    "WeatherLabel": "Brasas & Cinzas",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "jazz_club_lounge",
+    "ArenaIndex": 7,
+    "TitlePT": "Clube de Jazz Subterrâneo",
+    "TitleEN": "Underground Jazz Lounge",
+    "Category": "Clube",
+    "DescriptionPT": "Palco intimista de mogno e tijolos com lâmpadas quentes de filamento e fumaça suave.",
+    "AcousticProfile": "Warm Wood Room · 0.9s · Tight Acoustics",
+    "SkyTopHex": "#0d0907",
+    "SkyHorizonHex": "#2b1b12",
+    "FogHex": "#1c120c",
+    "PrimaryAccentHex": "#f59e0b",
+    "SecondaryAccentHex": "#fde68a",
+    "FloorHex": "#2c1a10",
+    "DefaultTimeOfDay": "night",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_JazzClub",
+    "WeatherLabel": "",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "nordic_aurora",
+    "ArenaIndex": 8,
+    "TitlePT": "Fiorde Ártico & Aurora Boreal",
+    "TitleEN": "Arctic Fjord & Aurora",
+    "Category": "Área Aberta",
+    "DescriptionPT": "Palco de gelo cristalino entre montanhas nevadas sob cortinas vivas de Aurora Boreal.",
+    "AcousticProfile": "Alpine Open Reflection · 2.1s · Crisp Air",
+    "SkyTopHex": "#040b1a",
+    "SkyHorizonHex": "#0d3b46",
+    "FogHex": "#0a2030",
+    "PrimaryAccentHex": "#34d399",
+    "SecondaryAccentHex": "#818cf8",
+    "FloorHex": "#162736",
+    "DefaultTimeOfDay": "night",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_NordicAurora",
+    "WeatherLabel": "Neve Suave",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "desert_canyon",
+    "ArenaIndex": 9,
+    "TitlePT": "Deserto Red Rock (Cânion)",
+    "TitleEN": "Red Rock Desert Canyon",
+    "Category": "Área Aberta",
+    "DescriptionPT": "Anfiteatro natural esculpido em rocha vermelha sob céu estrelado e luzes quentes.",
+    "AcousticProfile": "Natural Canyon Slap · 1.9s · Desert Night",
+    "SkyTopHex": "#0b1026",
+    "SkyHorizonHex": "#8a391e",
+    "FogHex": "#2e1614",
+    "PrimaryAccentHex": "#fb7185",
+    "SecondaryAccentHex": "#fbbf24",
+    "FloorHex": "#46231a",
+    "DefaultTimeOfDay": "sunset",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_DesertCanyon",
+    "WeatherLabel": "",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  },
+  {
+    "Name": "synthwave_grid",
+    "ArenaIndex": 10,
+    "TitlePT": "Horizonte Synthwave 80s",
+    "TitleEN": "Synthwave 80s Neon Grid",
+    "Category": "Show",
+    "DescriptionPT": "Grade neon infinita rumo ao sol retrô fatiado com montanhas wireframe e cromado.",
+    "AcousticProfile": "Gated 80s Reverb · 1.7s · Analog Punch",
+    "SkyTopHex": "#0d0424",
+    "SkyHorizonHex": "#7e1d6e",
+    "FogHex": "#26083a",
+    "PrimaryAccentHex": "#f43f5e",
+    "SecondaryAccentHex": "#22d3ee",
+    "FloorHex": "#120824",
+    "DefaultTimeOfDay": "sunset",
+    "LevelAssetPath": "/Game/ParadiddleMultiplayer/Arenas/M_Arena_SynthwaveGrid",
+    "WeatherLabel": "",
+    "MaxSimultaneousPlayers": 6,
+    "FormationsCm": {
+      "semicircle": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -4,
+            "Y": 461,
+            "Z": 12
+          },
+          "YawDeg": -64
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -168,
+            "Y": 335,
+            "Z": 26
+          },
+          "YawDeg": -41
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -262,
+            "Y": 122,
+            "Z": 26
+          },
+          "YawDeg": -14
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -262,
+            "Y": -122,
+            "Z": 26
+          },
+          "YawDeg": 14
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -168,
+            "Y": -335,
+            "Z": 26
+          },
+          "YawDeg": 41
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -4,
+            "Y": -461,
+            "Z": 12
+          },
+          "YawDeg": 64
+        }
+      ],
+      "face_off": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": 0,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 255,
+            "Y": -310,
+            "Z": 18
+          },
+          "YawDeg": 90
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 0,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": 255,
+            "Y": 310,
+            "Z": 18
+          },
+          "YawDeg": -90
+        }
+      ],
+      "concert_line": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -117,
+            "Y": -537,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -142,
+            "Y": -322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": -167,
+            "Y": -108,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": -167,
+            "Y": 107,
+            "Z": 32
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": -142,
+            "Y": 322,
+            "Z": 14
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -117,
+            "Y": 538,
+            "Z": 14
+          },
+          "YawDeg": 0
+        }
+      ],
+      "circle_360": [
+        {
+          "SlotIndex": 0,
+          "LocationCm": {
+            "X": -420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": 0
+        },
+        {
+          "SlotIndex": 1,
+          "LocationCm": {
+            "X": -210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -60
+        },
+        {
+          "SlotIndex": 2,
+          "LocationCm": {
+            "X": 210,
+            "Y": 364,
+            "Z": 18
+          },
+          "YawDeg": -120
+        },
+        {
+          "SlotIndex": 3,
+          "LocationCm": {
+            "X": 420,
+            "Y": 0,
+            "Z": 18
+          },
+          "YawDeg": -180
+        },
+        {
+          "SlotIndex": 4,
+          "LocationCm": {
+            "X": 210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 120
+        },
+        {
+          "SlotIndex": 5,
+          "LocationCm": {
+            "X": -210,
+            "Y": -364,
+            "Z": 18
+          },
+          "YawDeg": 60
+        }
+      ]
+    }
+  }
+]

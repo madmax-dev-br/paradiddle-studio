@@ -34,8 +34,10 @@ async function loadLessons() {
   const entry = `
     import { COURSE_LESSONS } from '${REPO_ROOT}/frontend/src/data/drumCourse.ts';
     import { getLocalizedLesson } from '${REPO_ROOT}/frontend/src/data/drumCourseEn.ts';
+    import { MULTIPLAYER_ARENAS, computeStageSlotTransforms } from '${REPO_ROOT}/frontend/src/data/multiplayerArenas.ts';
     export const PT = COURSE_LESSONS.map((l) => getLocalizedLesson(l, 'pt'));
     export const EN = COURSE_LESSONS.map((l) => getLocalizedLesson(l, 'en'));
+    export { MULTIPLAYER_ARENAS, computeStageSlotTransforms };
   `;
   const entryFile = path.join(TMP_DIR, 'ue5_export_entry.ts');
   const bundleFile = path.join(TMP_DIR, 'ue5_export_bundle.mjs');
@@ -122,20 +124,62 @@ function buildPatternRows(lessons) {
 }
 
 async function main() {
-  const { PT, EN } = await loadLessons();
+  const { PT, EN, MULTIPLAYER_ARENAS, computeStageSlotTransforms } = await loadLessons();
   fs.writeFileSync(path.join(ACAD_DT_DIR, 'DT_AcademyLessons_PT.json'), JSON.stringify(buildLessonRows(PT, 'pt'), null, 2));
   fs.writeFileSync(path.join(ACAD_DT_DIR, 'DT_AcademyLessons_EN.json'), JSON.stringify(buildLessonRows(EN, 'en'), null, 2));
   fs.writeFileSync(path.join(ACAD_DT_DIR, 'DT_AcademyQuizzes_PT.json'), JSON.stringify(buildQuizRows(PT), null, 2));
   fs.writeFileSync(path.join(ACAD_DT_DIR, 'DT_AcademyQuizzes_EN.json'), JSON.stringify(buildQuizRows(EN), null, 2));
   fs.writeFileSync(path.join(ACAD_DT_DIR, 'DT_AcademyPatterns.json'), JSON.stringify(buildPatternRows(PT), null, 2));
 
-  // Customizable Multiplayer Presets DataTable for UE 5.4 ParadiddleMultiplayer Mod (Chunk 21)
+  // 10 Epic 3D Multiplayer Arenas DataTable (with 6-player UE cm slot coordinates!)
+  const formations = ['semicircle', 'face_off', 'concert_line', 'circle_360'];
+  const toUeSlots = (form) =>
+    computeStageSlotTransforms(form, 6).map((s, idx) => ({
+      SlotIndex: idx,
+      LocationCm: {
+        X: Math.round(s.z * 100),
+        Y: Math.round(s.x * 100),
+        Z: Math.round(s.y * 100),
+      },
+      YawDeg: Math.round((s.rotY * 180) / Math.PI),
+    }));
+
+  const arenaRows = MULTIPLAYER_ARENAS.map((a, idx) => ({
+    Name: a.id,
+    ArenaIndex: idx + 1,
+    TitlePT: a.namePt,
+    TitleEN: a.nameEn,
+    Category: a.category,
+    DescriptionPT: a.shortDesc,
+    AcousticProfile: a.acousticProfile,
+    SkyTopHex: a.skyTop,
+    SkyHorizonHex: a.skyHorizon,
+    FogHex: a.fogColor,
+    PrimaryAccentHex: a.primaryAccent,
+    SecondaryAccentHex: a.secondaryAccent,
+    FloorHex: a.floorColor,
+    DefaultTimeOfDay: a.defaultTimeOfDay,
+    LevelAssetPath: a.ue5LevelPath,
+    WeatherLabel: a.supportsWeather || '',
+    MaxSimultaneousPlayers: 6,
+    FormationsCm: Object.fromEntries(formations.map((f) => [f, toUeSlots(f)])),
+  }));
+  fs.writeFileSync(path.join(MP_DT_DIR, 'DT_MultiplayerArenas.json'), JSON.stringify(arenaRows, null, 2));
+
+  // Customizable Multiplayer Presets DataTable for UE 5.4 ParadiddleMultiplayer Mod (Chunk 21, Max 6 Players)
   const mpPresets = [
     {
       Name: 'score_attack_classic',
-      TitlePT: 'Batalha Pontuada (Clássica)',
-      TitleEN: 'Classic Score Attack',
+      TitlePT: 'Batalha Pontuada · Estádio',
+      TitleEN: 'Classic Stadium Score Attack',
       MatchMode: 'score_attack',
+      ArenaId: 'stadium_show',
+      StageFormation: 'semicircle',
+      LightingMood: 'auto',
+      TimeOfDay: 'auto',
+      StageFxPyro: true,
+      StageFxLasers: true,
+      CrowdIntensity: 85,
       Lives: 5,
       SuddenDeath: false,
       SharedTeamLives: false,
@@ -153,13 +197,20 @@ async function main() {
       ComboWeight: 20,
       StreakResetPenalty: 0,
       SyncCountdownSec: 5,
-      MaxPlayers: 8,
+      MaxPlayers: 6,
     },
     {
       Name: 'survival_5_lives',
-      TitlePT: 'Sobrevivência (5 Vidas)',
-      TitleEN: 'Survival (5 Lives)',
+      TitlePT: 'Sobrevivência · Vulcão (5 Vidas)',
+      TitleEN: 'Volcano Survival (5 Lives)',
       MatchMode: 'survival',
+      ArenaId: 'volcano_obsidian',
+      StageFormation: 'circle_360',
+      LightingMood: 'crimson_metal',
+      TimeOfDay: 'night',
+      StageFxPyro: true,
+      StageFxLasers: true,
+      CrowdIntensity: 70,
       Lives: 5,
       SuddenDeath: false,
       SharedTeamLives: false,
@@ -177,13 +228,20 @@ async function main() {
       ComboWeight: 10,
       StreakResetPenalty: 150,
       SyncCountdownSec: 5,
-      MaxPlayers: 8,
+      MaxPlayers: 6,
     },
     {
       Name: 'sudden_death_1_life',
-      TitlePT: 'Morte Súbita (1 Erro = Fora)',
-      TitleEN: 'Sudden Death (1 Miss = Out)',
+      TitlePT: 'Morte Súbita · Colônia em Marte',
+      TitleEN: 'Mars Sudden Death (1 Miss = Out)',
       MatchMode: 'survival',
+      ArenaId: 'mars_outpost',
+      StageFormation: 'face_off',
+      LightingMood: 'auto',
+      TimeOfDay: 'sunset',
+      StageFxPyro: true,
+      StageFxLasers: true,
+      CrowdIntensity: 40,
       Lives: 1,
       SuddenDeath: true,
       SharedTeamLives: false,
@@ -201,13 +259,20 @@ async function main() {
       ComboWeight: 30,
       StreakResetPenalty: 500,
       SyncCountdownSec: 5,
-      MaxPlayers: 8,
+      MaxPlayers: 6,
     },
     {
       Name: 'coop_band_90',
-      TitlePT: 'Co-op Banda Unida (Meta 90%)',
-      TitleEN: 'Co-op Band Target (90% Accuracy)',
+      TitlePT: 'Co-op Banda · Festival Pôr do Sol',
+      TitleEN: 'Open-Air Festival Co-op (90% Accuracy)',
       MatchMode: 'coop_target',
+      ArenaId: 'festival_sunset',
+      StageFormation: 'concert_line',
+      LightingMood: 'gold_concert',
+      TimeOfDay: 'sunset',
+      StageFxPyro: true,
+      StageFxLasers: true,
+      CrowdIntensity: 95,
       Lives: 10,
       SuddenDeath: false,
       SharedTeamLives: true,
@@ -225,13 +290,20 @@ async function main() {
       ComboWeight: 25,
       StreakResetPenalty: 0,
       SyncCountdownSec: 5,
-      MaxPlayers: 8,
+      MaxPlayers: 6,
     },
     {
       Name: 'relay_tag_8bars',
-      TitlePT: 'Revezamento (Passa a Baqueta 8 Comp.)',
-      TitleEN: 'Relay Tag-Team (8-Bar Turns)',
+      TitlePT: 'Revezamento · Estação Espacial',
+      TitleEN: 'Deep Space Relay (8-Bar Turns)',
       MatchMode: 'relay_tag',
+      ArenaId: 'deep_space_station',
+      StageFormation: 'circle_360',
+      LightingMood: 'arctic_ice',
+      TimeOfDay: 'night',
+      StageFxPyro: false,
+      StageFxLasers: true,
+      CrowdIntensity: 0,
       Lives: 5,
       SuddenDeath: false,
       SharedTeamLives: false,
@@ -249,13 +321,20 @@ async function main() {
       ComboWeight: 25,
       StreakResetPenalty: 0,
       SyncCountdownSec: 5,
-      MaxPlayers: 4,
+      MaxPlayers: 6,
     },
     {
       Name: 'free_jam_duel_60s',
-      TitlePT: 'Duelo Livre de Rudimentos (60s)',
-      TitleEN: 'Free Jam Drum Duel (60s)',
+      TitlePT: 'Duelo Livre · Cyberpunk Neon',
+      TitleEN: 'Cyberpunk Free Jam Duel (60s)',
       MatchMode: 'free_jam_duel',
+      ArenaId: 'cyberpunk_rooftop',
+      StageFormation: 'face_off',
+      LightingMood: 'neon_pulse',
+      TimeOfDay: 'night',
+      StageFxPyro: true,
+      StageFxLasers: true,
+      CrowdIntensity: 60,
       Lives: 5,
       SuddenDeath: false,
       SharedTeamLives: false,
@@ -273,12 +352,12 @@ async function main() {
       ComboWeight: 50,
       StreakResetPenalty: 0,
       SyncCountdownSec: 4,
-      MaxPlayers: 8,
+      MaxPlayers: 6,
     },
   ];
   fs.writeFileSync(path.join(MP_DT_DIR, 'DT_MultiplayerPresets.json'), JSON.stringify(mpPresets, null, 2));
 
-  console.log(`Exported UE 5.4 DataTables: ${PT.length} PT lessons, ${EN.length} EN lessons, ${mpPresets.length} MP presets!`);
+  console.log(`Exported UE 5.4 DataTables: ${PT.length} PT lessons, ${EN.length} EN lessons, ${arenaRows.length} arenas (6 slots each), ${mpPresets.length} MP presets!`);
 }
 
 main().catch((e) => {
