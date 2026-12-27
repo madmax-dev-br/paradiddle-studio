@@ -174,6 +174,8 @@ pub struct CommunityMod {
     pub rating_avg: f64,
     pub rating_count: u64,
     pub is_official: bool,
+    pub mod_kind: String,
+    pub created_at_ms: i64,
 }
 
 #[derive(Debug, Clone)]

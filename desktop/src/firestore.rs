@@ -291,11 +291,26 @@ pub fn fetch_song_and_chart(song_id: &str) -> Result<(CommunitySong, SongChart),
     Ok((meta, chart))
 }
 
-/// Decodes a `data:image/(webp|jpeg|png);base64,...` cover into RGBA pixels for GPU rendering in egui.
+/// Decodes either a `data:image/(webp|jpeg|png);base64,...` data URL OR an `https://` Firebase Storage
+/// image URL into RGBA pixels for GPU rendering in egui.
 pub fn decode_cover_rgba(cover_data_url: &str, max_dim: u32) -> Option<(usize, usize, Vec<u8>)> {
-    let comma = cover_data_url.find(',')?;
-    let b64 = &cover_data_url[comma + 1..];
-    let raw = base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?;
+    let trimmed = cover_data_url.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let raw: Vec<u8> = if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        let client = http_client(15).ok()?;
+        let resp = client.get(trimmed).send().ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        resp.bytes().ok()?.to_vec()
+    } else {
+        let comma = trimmed.find(',')?;
+        let b64 = &trimmed[comma + 1..];
+        base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?
+    };
+
     let img = image::load_from_memory(&raw).ok()?;
     let resized = if img.width() > max_dim || img.height() > max_dim {
         img.thumbnail(max_dim, max_dim)

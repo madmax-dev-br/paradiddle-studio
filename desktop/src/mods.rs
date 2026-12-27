@@ -21,186 +21,15 @@ use crate::rlrr::sanitize_folder_name;
 
 const MAX_MOD_ZIP_BYTES: u64 = 180 * 1024 * 1024;
 const MAX_MOD_ZIP_ENTRIES: usize = 500;
-const COURSE_BUNDLE_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_Curso_VR_8_Semanas.zip?alt=media";
-const COURSE_BUNDLE_EN_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_VR_Drum_Course_8_Weeks_EN.zip?alt=media";
-const UE5_MOD_KIT_URL: &str = "https://firebasestorage.googleapis.com/v0/b/paradiddle-studio.firebasestorage.app/o/course%2FParadiddle_Studio_UE5_Mod_Kit.zip?alt=media";
 
 fn record_mod_download_url() -> String {
     format!("https://southamerica-east1-{FIREBASE_PROJECT}.cloudfunctions.net/recordModDownload")
 }
 
-pub fn official_studio_mods() -> Vec<CommunityMod> {
-    vec![
-        CommunityMod {
-            id: "official_course_vr_bundle".to_string(),
-            title: "Curso Completo de Bateria VR — 8 Semanas (Português)".to_string(),
-            summary: "24 aulas narradas em PT-BR (ElevenLabs) + guia de partitura PAS em PDF para a estante 3D do Paradiddle.".to_string(),
-            description: "Instala automaticamente todas as 24 aulas em /sdcard/Paradiddle/Songs/ e o guia PAS em /sdcard/Paradiddle/PDFs/.".to_string(),
-            category: ModCategory::CoursePack,
-            version: "1.1.0".to_string(),
-            author_name: "Paradiddle Studio Oficial".to_string(),
-            platforms: vec!["quest".to_string(), "pcvr".to_string()],
-            cover_data_url: String::new(),
-            file_url: Some(COURSE_BUNDLE_URL.to_string()),
-            file_name: "Paradiddle_Studio_Curso_VR_8_Semanas.zip".to_string(),
-            file_size: 10_517_728,
-            downloads: 0,
-            rating_avg: 5.0,
-            rating_count: 1,
-            is_official: true,
-        },
-        CommunityMod {
-            id: "official_course_vr_bundle_en".to_string(),
-            title: "Complete VR Drum Course — 8 Weeks (English)".to_string(),
-            summary: "24 progressive lessons with native English ElevenLabs voice coaching + 5-line PAS PDF sheet music guide.".to_string(),
-            description: "Automatically installs all 24 English lessons into Songs/ and the PAS Drum Notation PDF guide into PDFs/.".to_string(),
-            category: ModCategory::CoursePack,
-            version: "1.1.0".to_string(),
-            author_name: "Paradiddle Studio Official".to_string(),
-            platforms: vec!["quest".to_string(), "pcvr".to_string()],
-            cover_data_url: String::new(),
-            file_url: Some(COURSE_BUNDLE_EN_URL.to_string()),
-            file_name: "Paradiddle_Studio_VR_Drum_Course_8_Weeks_EN.zip".to_string(),
-            file_size: 8_808_354,
-            downloads: 0,
-            rating_avg: 5.0,
-            rating_count: 1,
-            is_official: true,
-        },
-        CommunityMod {
-            id: "official_multiplayer_vr_mod".to_string(),
-            title: "Mod Multiplayer Customizável VR — 6 Jogadores & 10 Cenários (.pak)".to_string(),
-            summary: "Mod nativo UE 5.4 para até 6 bateristas simultâneos em 10 cenários 3D (Estádio, Festival, Espaço, Marte, Cyberpunk, Vulcão, Jazz, Aurora, Cânion e Synthwave).".to_string(),
-            description: "Baixa o Kit UE 5.4 (.pak Builder) pronto para compilar o mod nativo com 5 modos, 25 regras configuráveis e 10 arenas 3D via HttpBlueprint.".to_string(),
-            category: ModCategory::PakEnv,
-            version: "1.1.0".to_string(),
-            author_name: "Paradiddle Studio Oficial".to_string(),
-            platforms: vec!["quest".to_string(), "pcvr".to_string()],
-            cover_data_url: String::new(),
-            file_url: Some(UE5_MOD_KIT_URL.to_string()),
-            file_name: "Paradiddle_Studio_UE5_Mod_Kit.zip".to_string(),
-            file_size: 3_633_095,
-            downloads: 0,
-            rating_avg: 5.0,
-            rating_count: 1,
-            is_official: true,
-        },
-        CommunityMod {
-            id: "official_layout_rock_studio".to_string(),
-            title: "Layout Rock Estúdio 5 Peças (Ergonômico)".to_string(),
-            summary: "Posicionamento balanceado para Quest 2/3/3S com caixa central, 3 tons em arco natural, 2 crashes e ride.".to_string(),
-            description: "Layout oficial calibrado para alcance confortável sem bater controles no visor.".to_string(),
-            category: ModCategory::DrumLayout,
-            version: "1.0.0".to_string(),
-            author_name: "Paradiddle Studio Oficial".to_string(),
-            platforms: vec!["quest".to_string(), "pcvr".to_string()],
-            cover_data_url: String::new(),
-            file_url: None,
-            file_name: "Studio_Rock_5pc.rlrr".to_string(),
-            file_size: 2450,
-            downloads: 0,
-            rating_avg: 4.9,
-            rating_count: 1,
-            is_official: true,
-        },
-        CommunityMod {
-            id: "official_layout_metal_pro".to_string(),
-            title: "Layout Metal Pro (Compacto & Veloz)".to_string(),
-            summary: "Tons próximos, pratos inclinados para ataques rápidos e ride acessível para viradas em alta velocidade.".to_string(),
-            description: "Posicionamento focado em velocidade e leitura rápida de viradas Rock e Metal.".to_string(),
-            category: ModCategory::DrumLayout,
-            version: "1.0.0".to_string(),
-            author_name: "Paradiddle Studio Oficial".to_string(),
-            platforms: vec!["quest".to_string(), "pcvr".to_string()],
-            cover_data_url: String::new(),
-            file_url: None,
-            file_name: "Studio_Metal_Pro.rlrr".to_string(),
-            file_size: 2620,
-            downloads: 0,
-            rating_avg: 4.9,
-            rating_count: 1,
-            is_official: true,
-        },
-        CommunityMod {
-            id: "official_layout_beginner_academy".to_string(),
-            title: "Layout Academia Iniciante (Foco em Groove)".to_string(),
-            summary: "Peças ligeiramente ampliadas e bem espaçadas para evitar esbarrões durante as primeiras semanas.".to_string(),
-            description: "Desenhado para acompanhar a Semana 1 a 4 da Academia Paradiddle Studio.".to_string(),
-            category: ModCategory::DrumLayout,
-            version: "1.0.0".to_string(),
-            author_name: "Paradiddle Studio Oficial".to_string(),
-            platforms: vec!["quest".to_string(), "pcvr".to_string()],
-            cover_data_url: String::new(),
-            file_url: None,
-            file_name: "Studio_Academia_Iniciante.rlrr".to_string(),
-            file_size: 2380,
-            downloads: 0,
-            rating_avg: 5.0,
-            rating_count: 1,
-            is_official: true,
-        },
-    ]
-}
-
-pub fn build_official_layout_json(mod_id: &str) -> Option<(String, String)> {
-    let (file_name, name, instruments) = match mod_id {
-        "official_layout_rock_studio" | "official_layout_compact" => (
-            "Studio_Rock_5pc.rlrr",
-            "Paradiddle Studio Rock 5pc",
-            json!([
-                { "name": "Kick", "class": "BP_Kick_C", "location": [0, 72, 18], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
-                { "name": "Snare", "class": "BP_Snare_C", "location": [-12, 48, 72], "rotation": [8, 0, 0], "scale": [1, 1, 1] },
-                { "name": "HiHat", "class": "BP_HiHat_C", "location": [-36, 44, 88], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
-                { "name": "HighTom", "class": "BP_Tom_C", "location": [-16, 68, 92], "rotation": [22, 0, 0], "scale": [0.95, 0.95, 0.95] },
-                { "name": "MidTom", "class": "BP_Tom_C", "location": [16, 68, 90], "rotation": [22, 0, 0], "scale": [1, 1, 1] },
-                { "name": "FloorTom", "class": "BP_FloorTom_C", "location": [40, 44, 68], "rotation": [8, 0, 0], "scale": [1, 1, 1] },
-                { "name": "Crash1", "class": "BP_Crash_C", "location": [-38, 68, 114], "rotation": [18, 0, 0], "scale": [1, 1, 1] },
-                { "name": "Ride", "class": "BP_Ride_C", "location": [42, 66, 102], "rotation": [20, 0, 0], "scale": [1, 1, 1] }
-            ]),
-        ),
-        "official_layout_metal_pro" | "official_layout_metal" => (
-            "Studio_Metal_Pro.rlrr",
-            "Paradiddle Studio Metal Pro",
-            json!([
-                { "name": "Kick", "class": "BP_Kick_C", "location": [0, 76, 18], "rotation": [0, 0, 0], "scale": [1.05, 1.05, 1.05] },
-                { "name": "Snare", "class": "BP_Snare_C", "location": [-10, 48, 74], "rotation": [10, 0, 0], "scale": [1, 1, 1] },
-                { "name": "HiHat", "class": "BP_HiHat_C", "location": [-38, 46, 90], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
-                { "name": "Tom1", "class": "BP_Tom_C", "location": [-24, 66, 94], "rotation": [26, 0, 0], "scale": [0.9, 0.9, 0.9] },
-                { "name": "Tom2", "class": "BP_Tom_C", "location": [0, 70, 96], "rotation": [26, 0, 0], "scale": [0.95, 0.95, 0.95] },
-                { "name": "Tom3", "class": "BP_Tom_C", "location": [24, 66, 92], "rotation": [24, 0, 0], "scale": [1, 1, 1] },
-                { "name": "FloorTom", "class": "BP_FloorTom_C", "location": [44, 42, 68], "rotation": [10, 0, 0], "scale": [1.05, 1.05, 1.05] },
-                { "name": "Crash1", "class": "BP_Crash_C", "location": [-42, 66, 118], "rotation": [22, 0, 0], "scale": [1, 1, 1] },
-                { "name": "Crash2", "class": "BP_Crash_C", "location": [38, 72, 120], "rotation": [22, 0, 0], "scale": [1.05, 1.05, 1.05] },
-                { "name": "Ride", "class": "BP_Ride_C", "location": [48, 56, 96], "rotation": [24, 0, 0], "scale": [1, 1, 1] }
-            ]),
-        ),
-        "official_layout_beginner_academy" | "official_layout_jazz" => (
-            "Studio_Academia_Iniciante.rlrr",
-            "Paradiddle Studio Academia Iniciante",
-            json!([
-                { "name": "Kick", "class": "BP_Kick_C", "location": [0, 70, 16], "rotation": [0, 0, 0], "scale": [0.9, 0.9, 0.9] },
-                { "name": "Snare", "class": "BP_Snare_C", "location": [-12, 46, 72], "rotation": [6, 0, 0], "scale": [0.95, 0.95, 0.95] },
-                { "name": "HiHat", "class": "BP_HiHat_C", "location": [-34, 44, 86], "rotation": [0, 0, 0], "scale": [0.95, 0.95, 0.95] },
-                { "name": "HighTom", "class": "BP_Tom_C", "location": [-14, 66, 90], "rotation": [16, 0, 0], "scale": [0.9, 0.9, 0.9] },
-                { "name": "Ride", "class": "BP_Ride_C", "location": [22, 62, 92], "rotation": [16, 0, 0], "scale": [1.05, 1.05, 1.05] },
-                { "name": "FloorTom", "class": "BP_FloorTom_C", "location": [38, 44, 68], "rotation": [6, 0, 0], "scale": [0.95, 0.95, 0.95] },
-                { "name": "Crash1", "class": "BP_Crash_C", "location": [-36, 66, 110], "rotation": [14, 0, 0], "scale": [0.95, 0.95, 0.95] }
-            ]),
-        ),
-        _ => return None,
-    };
-
-    let payload = json!({
-        "version": 1,
-        "name": name,
-        "author": "Paradiddle Studio",
-        "instruments": instruments
-    });
-
-    Some((
-        file_name.to_string(),
-        serde_json::to_string_pretty(&payload).unwrap_or_default(),
-    ))
+fn parse_iso_timestamp_ms(iso: &str) -> i64 {
+    // Lexicographical sort proxy from RFC3339 string (YYYY-MM-DDTHH:MM:SS...) -> monotonic integer
+    let digits: String = iso.chars().filter(|c| c.is_ascii_digit()).take(14).collect();
+    digits.parse::<i64>().unwrap_or(0)
 }
 
 fn parse_mod_doc(map: &serde_json::Map<String, Value>) -> CommunityMod {
@@ -216,6 +45,25 @@ fn parse_mod_doc(map: &serde_json::Map<String, Value>) -> CommunityMod {
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| vec!["quest".to_string(), "pcvr".to_string()]);
 
+    let mod_ver = str_field(map, "modVersion");
+    let fallback_ver = str_field(map, "version");
+    let version = if !mod_ver.is_empty() {
+        mod_ver
+    } else if !fallback_ver.is_empty() {
+        fallback_ver
+    } else {
+        "1.0.0".to_string()
+    };
+
+    let size_bytes = i64_field(map, "fileSizeBytes", -1);
+    let file_size = if size_bytes >= 0 {
+        size_bytes as u64
+    } else {
+        i64_field(map, "fileSize", 0).max(0) as u64
+    };
+
+    let created_raw = str_field(map, "createdAt");
+
     CommunityMod {
         id: str_field(map, "id"),
         title: {
@@ -225,10 +73,7 @@ fn parse_mod_doc(map: &serde_json::Map<String, Value>) -> CommunityMod {
         summary: str_field(map, "summary"),
         description: str_field(map, "description"),
         category: ModCategory::from_str_id(&str_field(map, "category")),
-        version: {
-            let v = str_field(map, "version");
-            if v.is_empty() { "1.0.0".to_string() } else { v }
-        },
+        version,
         author_name: {
             let a = str_field(map, "authorName");
             if a.is_empty() { "Comunidade".to_string() } else { a }
@@ -240,62 +85,66 @@ fn parse_mod_doc(map: &serde_json::Map<String, Value>) -> CommunityMod {
             let f = str_field(map, "fileName");
             if f.is_empty() { "mod.zip".to_string() } else { f }
         },
-        file_size: i64_field(map, "fileSize", 0).max(0) as u64,
+        file_size,
         downloads: i64_field(map, "downloads", 0).max(0) as u64,
         rating_avg: f64_field(map, "ratingAvg", 0.0),
         rating_count: i64_field(map, "ratingCount", 0).max(0) as u64,
-        is_official: false,
+        is_official: map
+            .get("isOfficial")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        mod_kind: str_field(map, "modKind"),
+        created_at_ms: parse_iso_timestamp_ms(&created_raw),
     }
 }
 
+/// Fetches ALL published mods (official + community) 100% live from Cloud Firestore (`/mods`).
 pub fn fetch_all_mods() -> Result<Vec<CommunityMod>, String> {
-    let mut all = official_studio_mods();
-    let Ok(client) = http_client(15) else {
-        return Ok(all);
-    };
-    let url = format!("{}/mods?pageSize=60", firestore_base());
-    if let Ok(resp) = client.get(&url).send() {
-        if resp.status().is_success() {
-            if let Ok(body) = resp.json::<Value>() {
-                if let Some(docs) = body.get("documents").and_then(Value::as_array) {
-                    for d in docs {
-                        let map = decode_fs_doc(d);
-                        let m = parse_mod_doc(&map);
-                        if let Some(existing) = all.iter_mut().find(|o| o.id == m.id) {
-                            existing.downloads = m.downloads;
-                            if m.rating_count > 0 {
-                                existing.rating_avg = m.rating_avg;
-                                existing.rating_count = m.rating_count;
-                            }
-                            continue;
-                        }
-                        let is_ready = map
-                            .get("ready")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(true);
-                        if is_ready && m.file_url.is_some() {
-                            all.push(m);
-                        }
-                    }
-                }
+    let client = http_client(30)?;
+    let url = format!("{}/mods?pageSize=80", firestore_base());
+    let resp = client
+        .get(&url)
+        .send()
+        .map_err(|e| format!("Falha ao consultar mods no Firebase: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!(
+            "Falha ao consultar mods no Firebase (HTTP {})",
+            resp.status()
+        ));
+    }
+    let body: Value = resp
+        .json()
+        .map_err(|e| format!("JSON de mods inválido: {e}"))?;
+
+    let mut all: Vec<CommunityMod> = Vec::new();
+    if let Some(docs) = body.get("documents").and_then(Value::as_array) {
+        for d in docs {
+            let map = decode_fs_doc(d);
+            let is_ready = map.get("ready").and_then(Value::as_bool).unwrap_or(true);
+            let m = parse_mod_doc(&map);
+            if is_ready && m.file_url.is_some() {
+                all.push(m);
             }
         }
     }
+
+    all.sort_by(|a, b| {
+        b.is_official
+            .cmp(&a.is_official)
+            .then_with(|| b.created_at_ms.cmp(&a.created_at_ms))
+    });
     Ok(all)
 }
 
 pub fn fetch_mod_by_id(mod_id: &str) -> Result<CommunityMod, String> {
-    if let Some(official) = official_studio_mods().into_iter().find(|m| m.id == mod_id) {
-        return Ok(official);
-    }
     let client = http_client(30)?;
     let url = format!("{}/mods/{mod_id}", firestore_base());
     let resp = client
         .get(&url)
         .send()
-        .map_err(|e| format!("Falha ao buscar mod: {e}"))?;
+        .map_err(|e| format!("Falha ao buscar mod no Firebase: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("Mod não encontrado ({mod_id})"));
+        return Err(format!("Mod não encontrado no Firebase ({mod_id})"));
     }
     let val: Value = resp
         .json()
@@ -665,28 +514,41 @@ pub fn install_mod_by_id<F: Fn(&str)>(
     target_mode: TargetMode,
     on_log: F,
 ) -> Result<String, String> {
-    // Special case: UE 5.4 Mod Builder Kit (Multiplayer + Academy .pak source kit) -> save & open in Downloads
-    if mod_id == "official_multiplayer_vr_mod" {
-        on_log("Baixando Kit UE 5.4 (.pak Builder — 6 Jogadores & 10 Cenários)...");
-        let client = http_client(180)?;
-        let resp = client
-            .get(UE5_MOD_KIT_URL)
-            .send()
-            .map_err(|e| format!("Falha ao baixar Kit UE 5.4: {e}"))?;
-        if !resp.status().is_success() {
-            return Err(format!("Falha no download do Kit UE 5.4 (HTTP {}).", resp.status()));
-        }
-        let bytes = resp
-            .bytes()
-            .map_err(|e| format!("Erro lendo download do Kit UE 5.4: {e}"))?;
+    on_log("Consultando informações do mod no Firebase...");
+    let meta = fetch_mod_by_id(mod_id)?;
+    let url = meta
+        .file_url
+        .as_deref()
+        .ok_or_else(|| "Este mod ainda não possui arquivo disponível para download.".to_string())?;
 
+    on_log(&format!("Baixando {}...", meta.title));
+    let client = http_client(180)?;
+    let resp = client
+        .get(url)
+        .send()
+        .map_err(|e| format!("Falha ao baixar mod: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!(
+            "Falha ao baixar arquivo do mod (HTTP {}). Verifique se o pacote já foi publicado.",
+            resp.status()
+        ));
+    }
+    let bytes = resp
+        .bytes()
+        .map_err(|e| format!("Erro ao ler download do mod: {e}"))?;
+
+    // Data-driven UE 5.4 Builder Kit handling (extracts into Downloads & opens folder)
+    let is_ue5_kit = meta.mod_kind == "multiplayer"
+        || meta.file_name.to_lowercase().contains("ue5_mod_kit");
+    if is_ue5_kit {
         let dl_dir = directories::UserDirs::new()
             .and_then(|u| u.download_dir().map(|p| p.to_path_buf()))
             .or_else(|| directories::BaseDirs::new().map(|b| b.home_dir().join("Downloads")))
             .unwrap_or_else(std::env::temp_dir);
         let dest_dir = dl_dir.join("Paradiddle_Studio_UE5_Mod_Kit");
         let _ = fs::create_dir_all(&dest_dir);
-        let zip_path = dest_dir.join("Paradiddle_Studio_UE5_Mod_Kit.zip");
+        let safe_name = sanitize_folder_name(&meta.file_name, "Paradiddle_Studio_UE5_Mod_Kit.zip");
+        let zip_path = dest_dir.join(&safe_name);
         fs::write(&zip_path, &bytes).map_err(|e| format!("Erro ao salvar Kit UE 5.4: {e}"))?;
 
         on_log("Extraindo Kit UE 5.4 em Downloads...");
@@ -724,43 +586,6 @@ pub fn install_mod_by_id<F: Fn(&str)>(
         ));
     }
 
-    // Official built-in drum layouts require zero download
-    if let Some((fname, content)) = build_official_layout_json(mod_id) {
-        on_log(&format!("Gerando layout oficial {fname}..."));
-        let ts = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        let tmp_file = std::env::temp_dir().join(format!("ps-layout-{ts}-{fname}"));
-        fs::write(&tmp_file, content).map_err(|e| format!("Erro ao gravar layout: {e}"))?;
-        let res = install_local_mod_path(&tmp_file, Some(ModCategory::DrumLayout), target_mode, &on_log);
-        let _ = fs::remove_file(&tmp_file);
-        return res;
-    }
-
-    on_log("Consultando informações do mod...");
-    let meta = fetch_mod_by_id(mod_id)?;
-    let url = meta
-        .file_url
-        .as_deref()
-        .ok_or_else(|| "Este mod ainda não possui arquivo disponível para download.".to_string())?;
-
-    on_log(&format!("Baixando {}...", meta.title));
-    let client = http_client(180)?;
-    let resp = client
-        .get(url)
-        .send()
-        .map_err(|e| format!("Falha ao baixar mod: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!(
-            "Falha ao baixar arquivo do mod (HTTP {}). Verifique se o pacote já foi publicado.",
-            resp.status()
-        ));
-    }
-    let bytes = resp
-        .bytes()
-        .map_err(|e| format!("Erro ao ler download do mod: {e}"))?;
-
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis())
@@ -774,7 +599,7 @@ pub fn install_mod_by_id<F: Fn(&str)>(
     let res = install_local_mod_path(&tmp_file, Some(meta.category), target_mode, &on_log);
     let _ = fs::remove_dir_all(&tmp_dir);
 
-    if res.is_ok() && !meta.is_official {
+    if res.is_ok() {
         let _ = client
             .post(record_mod_download_url())
             .json(&json!({ "data": { "modId": mod_id } }))

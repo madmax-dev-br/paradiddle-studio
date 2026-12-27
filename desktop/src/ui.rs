@@ -23,24 +23,13 @@ use crate::models::{
     ModCategory, QuestStatus, TargetMode, UsbState, WorkerEvent, QUEST_REMOTE_SONGS,
     STUDIO_WEB_URL,
 };
-use crate::mods::{
-    fetch_all_mods, install_local_mod_path, install_mod_by_id, official_studio_mods,
-    sync_room_by_code,
-};
+use crate::mods::{fetch_all_mods, install_local_mod_path, install_mod_by_id, sync_room_by_code};
 
 // Embedded Official Website Fonts (Inter + JetBrains Mono, SIL OFL)
 const INTER_REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-400.ttf");
 const INTER_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Inter-600.ttf");
 const INTER_BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-700.ttf");
 const JETBRAINS_MONO: &[u8] = include_bytes!("../assets/fonts/JetBrainsMono-400.ttf");
-
-// Embedded Official Mod Cover Artwork (zero-latency 0ms rendering)
-const COVER_MOD_COURSE_PT: &[u8] = include_bytes!("../assets/mod_covers/course-pt.jpg");
-const COVER_MOD_COURSE_EN: &[u8] = include_bytes!("../assets/mod_covers/course-en.jpg");
-const COVER_MOD_MULTIPLAYER: &[u8] = include_bytes!("../assets/mod_covers/multiplayer.jpg");
-const COVER_MOD_LAYOUT_ROCK: &[u8] = include_bytes!("../assets/mod_covers/layout-rock.jpg");
-const COVER_MOD_LAYOUT_METAL: &[u8] = include_bytes!("../assets/mod_covers/layout-metal.jpg");
-const COVER_MOD_LAYOUT_BEGINNER: &[u8] = include_bytes!("../assets/mod_covers/layout-beginner.jpg");
 
 // Exact Paradiddle Studio Web Palette (#09090b / #0d0d10 / #111114 / #18181c / #ff4d2e)
 const BG_ROOT: Color32 = Color32::from_rgb(9, 9, 11); // #09090b
@@ -209,12 +198,12 @@ impl QuestSyncApp {
             community_error: None,
             cover_textures: HashMap::new(),
             installing_song_ids: HashSet::new(),
-            mods_list: official_studio_mods(),
+            mods_list: Vec::new(),
             mods_loading: false,
             mods_error: None,
             mods_search: String::new(),
             mods_category: None,
-            mod_cover_textures: load_official_mod_covers(&cc.egui_ctx),
+            mod_cover_textures: HashMap::new(),
             installing_mod_ids: HashSet::new(),
             room_code_input: String::new(),
             room_sync_busy: false,
@@ -2064,8 +2053,8 @@ impl QuestSyncApp {
                     ui,
                     content_w,
                     Icon::Package,
-                    "Carregando mods...",
-                    "Buscando catálogo oficial e da comunidade.",
+                    "Carregando mods do Firebase...",
+                    "Buscando catálogo oficial e da comunidade direto do Firestore.",
                 );
             } else {
                 empty_state_card(
@@ -2155,7 +2144,7 @@ impl QuestSyncApp {
                         Stroke::new(1.0_f32, BORDER_HAIRLINE),
                     );
 
-                    let cat_badge = if m.id == "official_multiplayer_vr_mod" {
+                    let cat_badge = if m.mod_kind == "multiplayer" {
                         "Multiplayer VR (.pak)"
                     } else {
                         m.category.label()
@@ -2203,7 +2192,8 @@ impl QuestSyncApp {
                             });
                         });
 
-                        let is_mp_kit = m.id == "official_multiplayer_vr_mod";
+                        let is_mp_kit = m.mod_kind == "multiplayer"
+                            || m.file_name.to_lowercase().contains("ue5_mod_kit");
                         let btn_label = if is_installing {
                             if is_mp_kit {
                                 "Baixando Kit..."
@@ -2260,7 +2250,8 @@ impl QuestSyncApp {
                             );
                             if web_btn.clicked() {
                                 let _ = open::that(format!(
-                                    "{STUDIO_WEB_URL}#/mods/official_multiplayer_vr_mod"
+                                    "{STUDIO_WEB_URL}#/mods/{}",
+                                    m.id
                                 ));
                             }
                         }
@@ -2685,35 +2676,6 @@ impl eframe::App for QuestSyncApp {
                     });
             });
     }
-}
-
-fn load_official_mod_covers(ctx: &egui::Context) -> HashMap<String, TextureHandle> {
-    let entries: [(&str, &[u8]); 6] = [
-        ("official_course_vr_bundle", COVER_MOD_COURSE_PT),
-        ("official_course_vr_bundle_en", COVER_MOD_COURSE_EN),
-        ("official_multiplayer_vr_mod", COVER_MOD_MULTIPLAYER),
-        ("official_layout_rock_studio", COVER_MOD_LAYOUT_ROCK),
-        ("official_layout_metal_pro", COVER_MOD_LAYOUT_METAL),
-        ("official_layout_beginner_academy", COVER_MOD_LAYOUT_BEGINNER),
-    ];
-    let mut map = HashMap::new();
-    for (id, bytes) in entries {
-        if let Ok(img) = image::load_from_memory(bytes) {
-            let rgba = img.to_rgba8();
-            let (w, h) = rgba.dimensions();
-            let color_img = ColorImage::from_rgba_unmultiplied(
-                [w as usize, h as usize],
-                rgba.as_raw(),
-            );
-            let tex = ctx.load_texture(
-                format!("mod_cover_{id}"),
-                color_img,
-                TextureOptions::LINEAR,
-            );
-            map.insert(id.to_string(), tex);
-        }
-    }
-    map
 }
 
 fn setup_studio_fonts(ctx: &egui::Context) {
